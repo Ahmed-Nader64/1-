@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "partials/_form_field.html" import render_field %}
+{% block title %}Onboarding: Current Challenges — {{ app_name }}{% endblock %}
+{% block content %}
+  <div class="row justify-content-center my-2">
+    <div class="col-lg-9">
+      {% include "onboarding/_stepper.html" %}
+
+      <div class="forge-card p-4">
+        <h2 class="h5 fw-bold mb-1">What usually gets in the way?</h2>
+        <p class="text-muted small mb-4">
+          Naming your recurring friction points helps you design smaller, more realistic habits instead of relying on willpower.
+        </p>
+
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+          <div class="row g-3 mb-4">
+            {% for subfield in form.challenges %}
+              <div class="col-md-6">
+                <label class="forge-choice-card h-100" for="{{ subfield.id }}">
+                  <div class="form-check mb-1">
+                    {{ subfield(class="form-check-input") }}
+                    <span class="form-check-label fw-semibold">{{ subfield.label.text }}</span>
+                  </div>
+                  <div class="small text-muted ps-4">
+                    {{ challenge_descriptions.get(subfield.data, '') }}
+                  </div>
+                </label>
+              </div>
+            {% endfor %}
+          </div>
+
+          {{ render_field(form.challenge_notes) }}
+
+          <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+            <a href="{{ url_for('onboarding.step', step=2) }}" class="btn btn-outline-secondary">
+              &larr; Back
+            </a>
+            {{ form.submit(class="btn btn-primary") }}
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+{% endblock %}

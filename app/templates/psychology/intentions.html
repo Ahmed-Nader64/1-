@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% from "partials/_form_field.html" import render_field %}
+{% block title %}Implementation Intentions — {{ app_name }}{% endblock %}
+{% block content %}
+  <div class="mb-4">
+    <div class="small mb-1">
+      <a href="{{ url_for('psychology.hub_view') }}" class="text-decoration-none text-muted">&larr; Growth Engine</a>
+    </div>
+    <h1 class="h3 fw-bold mb-1">Implementation Intentions</h1>
+    <p class="text-muted mb-0">
+      Translate intentions into concrete behavior: <em>"When situation X occurs, I will perform behavior Y."</em>
+    </p>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <div class="forge-card p-4">
+        <h2 class="h5 fw-semibold mb-3">Create If-Then Plan</h2>
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+          {{ render_field(form.trigger_situation) }}
+          {{ render_field(form.intended_behavior) }}
+          <div class="row g-2">
+            <div class="col-md-7">{{ render_field(form.location) }}</div>
+            <div class="col-md-5">{{ render_field(form.planned_time) }}</div>
+          </div>
+          {{ render_field(form.alternative_plan) }}
+          <div class="row g-2">
+            <div class="col-md-6">{{ render_field(form.identity_id) }}</div>
+            <div class="col-md-6">{{ render_field(form.habit_id) }}</div>
+          </div>
+          {{ form.submit(class="btn btn-primary btn-sm") }}
+        </form>
+      </div>
+    </div>
+
+    <div class="col-lg-7">
+      <div class="forge-card p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h5 fw-semibold mb-0">Your Plans ({{ intentions|length }})</h2>
+          <div class="btn-group btn-group-sm">
+            <a href="{{ url_for('psychology.intentions_view', status='active') }}" class="btn btn-outline-secondary {% if status_filter == 'active' %}active{% endif %}">Active</a>
+            <a href="{{ url_for('psychology.intentions_view', status='paused') }}" class="btn btn-outline-secondary {% if status_filter == 'paused' %}active{% endif %}">Paused</a>
+            <a href="{{ url_for('psychology.intentions_view', status='all') }}" class="btn btn-outline-secondary {% if status_filter == 'all' %}active{% endif %}">All</a>
+          </div>
+        </div>
+
+        {% if intentions %}
+          <div class="d-grid gap-3">
+            {% for item in intentions %}
+              <div class="border rounded p-3">
+                <div class="small mb-1">
+                  <strong>When</strong> {{ item.trigger_situation }} &rarr;
+                  <strong>I will</strong> {{ item.intended_behavior }}
+                </div>
+                <div class="small text-muted mb-2">
+                  {% if item.location %}Location: {{ item.location }}{% endif %}
+                  {% if item.planned_time %} &middot; Time: {{ item.planned_time.strftime('%H:%M') }}{% endif %}
+                  {% if item.habit %} &middot; Habit: {{ item.habit.title }}{% endif %}
+                  {% if item.identity %} &middot; {{ item.identity.name }}{% endif %}
+                </div>
+                {% if item.alternative_plan %}
+                  <div class="small text-muted mb-2"><strong>Fallback plan:</strong> {{ item.alternative_plan }}</div>
+                {% endif %}
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2 border-top">
+                  <span class="small text-muted">
+                    {{ intention_status_labels.get(item.status, item.status) }} &middot; Used {{ item.times_used }}x
+                  </span>
+                  <div class="d-flex gap-2">
+                    <form method="post" action="{{ url_for('psychology.use_intention_view', intention_id=item.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                      <button type="submit" class="btn btn-outline-primary btn-sm">Used Today</button>
+                    </form>
+                    <form method="post" action="{{ url_for('psychology.intention_status_view', intention_id=item.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                      <input type="hidden" name="status" value="{{ 'paused' if item.status == 'active' else 'active' }}" />
+                      <button type="submit" class="btn btn-outline-secondary btn-sm">
+                        {{ 'Pause' if item.status == 'active' else 'Activate' }}
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-muted small mb-0">No implementation intentions in this view yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+{% endblock %}

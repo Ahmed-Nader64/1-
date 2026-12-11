@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% from "partials/_form_field.html" import render_field %}
+{% block title %}Self-Efficacy & Growth — {{ app_name }}{% endblock %}
+{% block content %}
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+      <div class="small mb-1">
+        <a href="{{ url_for('psychology.hub_view') }}" class="text-decoration-none text-muted">&larr; Growth Engine</a>
+      </div>
+      <h1 class="h3 fw-bold mb-1">Self-Efficacy &amp; Mastery Proof</h1>
+      <p class="text-muted mb-0">
+        Bandura's Self-Efficacy Theory: confidence grows from observing your own real achievements and progress over time.
+      </p>
+    </div>
+    <div class="btn-group btn-group-sm">
+      <a href="{{ url_for('psychology.self_efficacy_view', window=14) }}" class="btn btn-outline-secondary {% if comparison.window_days == 14 %}active{% endif %}">14-Day Compare</a>
+      <a href="{{ url_for('psychology.self_efficacy_view', window=30) }}" class="btn btn-outline-secondary {% if comparison.window_days == 30 %}active{% endif %}">30-Day Compare</a>
+    </div>
+  </div>
+
+  <!-- Past vs Current Performance Comparison -->
+  <div class="forge-card p-4 mb-4">
+    <h2 class="h5 fw-semibold mb-1">Past vs. Current Performance ({{ comparison.window_days }}-Day Windows)</h2>
+    <p class="text-muted small mb-3">
+      Previous: {{ comparison.previous.start_date.strftime('%b %d') }}–{{ comparison.previous.end_date.strftime('%b %d') }}
+      &rarr; Current: {{ comparison.current.start_date.strftime('%b %d') }}–{{ comparison.current.end_date.strftime('%b %d') }}
+    </p>
+
+    <div class="row g-3 text-center mb-3">
+      <div class="col-6 col-md-3">
+        <div class="border rounded p-3 bg-light">
+          <div class="small text-muted">Habit Show-Ups</div>
+          <div class="h5 fw-bold mb-0">{{ comparison.previous.habit_show_ups }} &rarr; {{ comparison.current.habit_show_ups }}</div>
+          <div class="small text-muted">Delta: {{ "%+d"|format(comparison.deltas.habit_show_ups) }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="border rounded p-3 bg-light">
+          <div class="small text-muted">Kept Commitments</div>
+          <div class="h5 fw-bold mb-0">{{ comparison.previous.fulfilled_commitments }} &rarr; {{ comparison.current.fulfilled_commitments }}</div>
+          <div class="small text-muted">Delta: {{ "%+d"|format(comparison.deltas.fulfilled_commitments) }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="border rounded p-3 bg-light">
+          <div class="small text-muted">Difficult Tasks Done</div>
+          <div class="h5 fw-bold mb-0">{{ comparison.previous.difficult_tasks_completed }} &rarr; {{ comparison.current.difficult_tasks_completed }}</div>
+          <div class="small text-muted">Delta: {{ "%+d"|format(comparison.deltas.difficult_tasks_completed) }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="border rounded p-3 bg-light">
+          <div class="small text-muted">Avg Habit Difficulty</div>
+          <div class="h5 fw-bold mb-0">
+            {{ comparison.previous.avg_experienced_difficulty or '—' }} &rarr; {{ comparison.current.avg_experienced_difficulty or '—' }}
+          </div>
+          <div class="small text-muted">1 (easy) – 5 (hard)</div>
+        </div>
+      </div>
+    </div>
+
+    <ul class="small text-muted mb-0 ps-3">
+      {% for obs in comparison.observations %}
+        <li>{{ obs }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <div class="forge-card p-4">
+        <h2 class="h5 fw-semibold mb-1">Record Achievement or Difficult Task</h2>
+        <p class="text-muted small mb-3">
+          Document concrete tasks you pushed through and note what abilities are strengthening.
+        </p>
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+          {{ render_field(form.title) }}
+          <div class="row g-2">
+            <div class="col-md-6">{{ render_field(form.record_type) }}</div>
+            <div class="col-md-6">{{ render_field(form.record_date) }}</div>
+          </div>
+          <div class="row g-2">
+            <div class="col-md-6">{{ render_field(form.difficulty_faced) }}</div>
+            <div class="col-md-6">{{ render_field(form.identity_id) }}</div>
+          </div>
+          {{ render_field(form.habit_id) }}
+          {{ render_field(form.what_helped) }}
+          {{ render_field(form.ability_growth_note) }}
+          {{ render_field(form.also_add_identity_evidence) }}
+          {{ form.submit(class="btn btn-primary btn-sm") }}
+        </form>
+      </div>
+    </div>
+
+    <div class="col-lg-7">
+      <div class="forge-card p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h5 fw-semibold mb-0">Mastery &amp; Growth Log ({{ records|length }})</h2>
+          <div class="btn-group btn-group-sm">
+            <a href="{{ url_for('psychology.self_efficacy_view') }}" class="btn btn-outline-secondary {% if not selected_type %}active{% endif %}">All</a>
+            <a href="{{ url_for('psychology.self_efficacy_view', type='achievement') }}" class="btn btn-outline-secondary {% if selected_type == 'achievement' %}active{% endif %}">Achievements</a>
+            <a href="{{ url_for('psychology.self_efficacy_view', type='difficult_task') }}" class="btn btn-outline-secondary {% if selected_type == 'difficult_task' %}active{% endif %}">Difficult Tasks</a>
+            <a href="{{ url_for('psychology.self_efficacy_view', type='skill_growth') }}" class="btn btn-outline-secondary {% if selected_type == 'skill_growth' %}active{% endif %}">Skill Growth</a>
+          </div>
+        </div>
+
+        {% if records %}
+          <div class="d-grid gap-3">
+            {% for rec in records %}
+              <div class="border-bottom pb-3 d-flex justify-content-between align-items-start gap-3">
+                <div>
+                  <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                    <span class="badge text-bg-light border">{{ self_efficacy_type_labels.get(rec.record_type, rec.record_type) }}</span>
+                    <span class="small text-muted">{{ rec.record_date.strftime('%b %d, %Y') }}</span>
+                    {% if rec.difficulty_faced %}
+                      <span class="small text-muted">&middot; Difficulty {{ rec.difficulty_faced }}/5</span>
+                    {% endif %}
+                    {% if rec.identity %}
+                      <span class="small text-muted">&middot; {{ rec.identity.name }}</span>
+                    {% endif %}
+                  </div>
+                  <div class="fw-semibold">{{ rec.title }}</div>
+                  {% if rec.what_helped %}
+                    <div class="small text-muted mt-1"><strong>What helped:</strong> {{ rec.what_helped }}</div>
+                  {% endif %}
+                  {% if rec.ability_growth_note %}
+                    <div class="small text-muted mt-1"><strong>Growth noticed:</strong> {{ rec.ability_growth_note }}</div>
+                  {% endif %}
+                </div>
+                <form method="post" action="{{ url_for('psychology.delete_efficacy_view', record_id=rec.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button type="submit" class="btn btn-outline-secondary btn-sm">Remove</button>
+                </form>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-muted small mb-0">No records yet. Log your first difficult task or achievement on the left.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+{% endblock %}

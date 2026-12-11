@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% from "errors/_error_card.html" import render_error_card %}
+{% block title %}Access Denied — {{ app_name }}{% endblock %}
+{% block content %}
+  {{ render_error_card(403, "Access Denied", "You do not have permission to view or modify this resource.") }}
+{% endblock %}

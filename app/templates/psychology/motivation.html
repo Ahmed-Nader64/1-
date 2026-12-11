@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% from "partials/_form_field.html" import render_field %}
+{% block title %}Motivation Support — {{ app_name }}{% endblock %}
+{% block content %}
+  <div class="mb-4">
+    <div class="small mb-1">
+      <a href="{{ url_for('psychology.hub_view') }}" class="text-decoration-none text-muted">&larr; Growth Engine</a>
+    </div>
+    <h1 class="h3 fw-bold mb-1">Motivation Support (Autonomy, Competence &amp; Purpose)</h1>
+    <p class="text-muted mb-0">
+      Self-Determination Theory: sustainable motivation comes from personal choice, growing competence, and meaningful direction—never guilt or artificial points.
+    </p>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-md-4">
+      <div class="forge-card p-3 h-100">
+        <div class="small text-muted">Autonomy (Self-Authored Direction)</div>
+        <div class="h5 fw-bold mt-1">
+          {% if overview.avg_autonomy is not none %}
+            {{ overview.avg_autonomy }} / 5
+          {% else %}
+            Not rated yet
+          {% endif %}
+        </div>
+        <div class="small text-muted">
+          Average perceived choice across {{ overview.autonomy_sample_size }} recent reflection(s).
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="forge-card p-3 h-100">
+        <div class="small text-muted">Competence (Recent Mastery)</div>
+        <div class="h5 fw-bold mt-1">{{ overview.recent_efficacy|length }} recent wins</div>
+        <div class="small text-muted">
+          <a href="{{ url_for('psychology.self_efficacy_view') }}" class="text-decoration-none">Review self-efficacy log &rarr;</a>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="forge-card p-3 h-100">
+        <div class="small text-muted">Meaningful Goals</div>
+        <div class="h5 fw-bold mt-1">{{ overview.active_goals|length }} active &middot; {{ overview.completed_goals|length }} completed</div>
+        <div class="small text-muted">Connected to your own values and identities.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <div class="forge-card p-4 mb-4">
+        <h2 class="h5 fw-semibold mb-3">Define a Meaningful Personal Goal</h2>
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+          {{ render_field(form.title) }}
+          <div class="row g-2">
+            <div class="col-md-6">{{ render_field(form.identity_id) }}</div>
+            <div class="col-md-6">{{ render_field(form.target_date) }}</div>
+          </div>
+          {{ render_field(form.why_it_matters) }}
+          {{ render_field(form.description) }}
+          {{ form.submit(class="btn btn-primary btn-sm") }}
+        </form>
+      </div>
+
+      <div class="forge-card p-4">
+        <h2 class="h6 fw-semibold mb-2">Why Your Identities Matter</h2>
+        {% if overview.identities_with_purpose %}
+          <ul class="list-unstyled small mb-0 d-grid gap-2">
+            {% for id_item in overview.identities_with_purpose %}
+              <li class="border-bottom pb-2">
+                <div class="fw-semibold">{{ id_item.name }}</div>
+                {% if id_item.why_it_matters %}
+                  <div class="text-muted">{{ id_item.why_it_matters }}</div>
+                {% endif %}
+                {% if id_item.who_it_serves %}
+                  <div class="text-muted">Serves: {{ id_item.who_it_serves }}</div>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="text-muted small mb-0">Add personal reasons to your identities to anchor daily actions in meaning.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="col-lg-7">
+      <div class="forge-card p-4 mb-4">
+        <h2 class="h5 fw-semibold mb-3">Active Meaningful Goals</h2>
+        {% if overview.active_goals %}
+          <div class="d-grid gap-3">
+            {% for goal in overview.active_goals %}
+              <div class="border rounded p-3 d-flex justify-content-between align-items-start gap-3">
+                <div>
+                  <div class="fw-semibold">{{ goal.title }}</div>
+                  <div class="small text-muted">
+                    {% if goal.identity %}{{ goal.identity.name }}{% endif %}
+                    {% if goal.target_date %} &middot; Target: {{ goal.target_date.strftime('%b %d, %Y') }}{% endif %}
+                  </div>
+                  {% if goal.why_it_matters %}
+                    <div class="small text-muted mt-1">{{ goal.why_it_matters }}</div>
+                  {% endif %}
+                </div>
+                <form method="post" action="{{ url_for('psychology.complete_goal_view', goal_id=goal.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button type="submit" class="btn btn-outline-success btn-sm">Mark Completed</button>
+                </form>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-muted small mb-0">No active goals yet. Add one goal that reflects what genuinely matters to you.</p>
+        {% endif %}
+      </div>
+
+      {% if overview.completed_goals %}
+        <div class="forge-card p-4">
+          <h2 class="h6 fw-semibold mb-2">Completed Goals ({{ overview.completed_goals|length }})</h2>
+          <ul class="list-unstyled small mb-0 d-grid gap-2">
+            {% for cg in overview.completed_goals %}
+              <li class="border-bottom pb-1 d-flex justify-content-between">
+                <span>{{ cg.title }}</span>
+                <span class="text-muted">Completed</span>
+              </li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

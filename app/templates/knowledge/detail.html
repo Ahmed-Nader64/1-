@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}{{ record.topic }} — Knowledge Library — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <a href="{{ url_for('knowledge.list_view') }}" class="text-decoration-none small">&larr; Back to Knowledge Library</a>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('knowledge.edit_view', record_id=record.id) }}" class="btn btn-outline-primary btn-sm">
+      <i class="bi bi-pencil me-1"></i>Edit
+    </a>
+    <form method="post" action="{{ url_for('knowledge.delete_view', record_id=record.id) }}" class="d-inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <button type="submit" class="btn btn-outline-danger btn-sm">
+        <i class="bi bi-trash me-1"></i>Delete
+      </button>
+    </form>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card shadow-sm mb-4">
+      <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <span class="badge bg-primary-subtle text-primary border border-primary-subtle">{{ record.subject }}</span>
+          <span class="text-muted small">Completed {{ record.completion_date.strftime("%b %d, %Y") }}</span>
+        </div>
+        <h1 class="h3 mb-2">{{ record.topic }}</h1>
+        {% if record.learning_source %}
+          <p class="text-muted small mb-3"><i class="bi bi-book me-1"></i>Source: {{ record.learning_source }}</p>
+        {% endif %}
+
+        {% if record.takeaway_list %}
+          <h2 class="h6 text-uppercase text-muted mt-3">Key Takeaways</h2>
+          <ul class="mb-3">
+            {% for item in record.takeaway_list %}
+              <li>{{ item }}</li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+
+        {% if record.practical_applications %}
+          <h2 class="h6 text-uppercase text-muted mt-3">Practical Applications</h2>
+          <p class="mb-3" style="white-space: pre-line;">{{ record.practical_applications }}</p>
+        {% endif %}
+
+        {% if record.question_list %}
+          <h2 class="h6 text-uppercase text-muted mt-3">Open Questions</h2>
+          <ul class="mb-3">
+            {% for q in record.question_list %}
+              <li>{{ q }}</li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+
+        {% if record.notes %}
+          <h2 class="h6 text-uppercase text-muted mt-3">Notes</h2>
+          <p class="mb-0 text-secondary" style="white-space: pre-line;">{{ record.notes }}</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card shadow-sm">
+      <div class="card-header bg-white py-3">
+        <h2 class="h6 mb-0">Connected Learning Chain</h2>
+      </div>
+      <div class="card-body small">
+        <dl class="mb-0">
+          <dt class="text-muted">Identity</dt>
+          <dd class="mb-3">
+            {% if record.identity %}
+              <a href="{{ url_for('knowledge.list_view', identity_id=record.identity.id) }}" class="text-decoration-none">
+                {{ record.identity.name }}
+              </a>
+            {% else %}
+              <span class="text-muted">Not linked</span>
+            {% endif %}
+          </dd>
+
+          <dt class="text-muted">Goal</dt>
+          <dd class="mb-3">
+            {% if record.goal %}
+              <a href="{{ url_for('knowledge.list_view', goal_id=record.goal.id) }}" class="text-decoration-none">
+                {{ record.goal.title }}
+              </a>
+            {% else %}
+              <span class="text-muted">Not linked</span>
+            {% endif %}
+          </dd>
+
+          <dt class="text-muted">Habit</dt>
+          <dd class="mb-3">
+            {% if record.habit %}
+              <a href="{{ url_for('knowledge.list_view', habit_id=record.habit.id) }}" class="text-decoration-none">
+                {{ record.habit.title }}
+              </a>
+            {% else %}
+              <span class="text-muted">Not linked</span>
+            {% endif %}
+          </dd>
+
+          <dt class="text-muted">Focus Session</dt>
+          <dd class="mb-3">
+            {% if record.focus_session %}
+              {{ record.focus_session.session_date.strftime("%b %d, %Y") }} ·
+              {{ focus_session_type_labels.get(record.focus_session.session_type, record.focus_session.session_type) }} ·
+              <strong>{{ record.focus_session.actual_minutes }}m</strong>
+            {% else %}
+              <span class="text-muted">Not linked</span>
+            {% endif %}
+          </dd>
+
+          <dt class="text-muted">Related Skills</dt>
+          <dd class="mb-0">
+            {% if record.skill_list %}
+              <div class="d-flex flex-wrap gap-1 mt-1">
+                {% for skill in record.skill_list %}
+                  <a
+                    href="{{ url_for('knowledge.list_view', skill=skill) }}"
+                    class="badge bg-secondary-subtle text-secondary text-decoration-none"
+                  >
+                    {{ skill }}
+                  </a>
+                {% endfor %}
+              </div>
+            {% else %}
+              <span class="text-muted">None tagged</span>
+            {% endif %}
+          </dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

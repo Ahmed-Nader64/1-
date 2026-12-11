@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Personal Commitments — {{ app_name }}{% endblock %}
+{% block content %}
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+      <h1 class="h3 fw-bold mb-1">Personal Commitments</h1>
+      <p class="text-muted mb-0">
+        Build self-trust through realistic promises and honest follow-through—never shame or over-promising.
+      </p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('commitments.self_trust_view') }}" class="btn btn-outline-secondary">
+        Self-Trust Analytics
+      </a>
+      <a href="{{ url_for('commitments.create_view') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>New Commitment
+      </a>
+    </div>
+  </div>
+
+  {% if counts.active > 5 and view == 'active' %}
+    <div class="alert alert-info small mb-4">
+      You have {{ counts.active }} active commitments open. Keeping 3–5 concurrent promises makes follow-through calmer and protects your credibility with yourself.
+    </div>
+  {% endif %}
+
+  <div class="forge-card p-3 mb-4">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+      <ul class="nav nav-pills">
+        {% for tab, label in [('active', 'Active'), ('fulfilled', 'Fulfilled'), ('missed', 'Missed'), ('rescheduled', 'Rescheduled'), ('excused', 'Exceptions'), ('cancelled', 'Cancelled'), ('all', 'All')] %}
+          <li class="nav-item">
+            <a class="nav-link {% if view == tab %}active{% endif %}" href="{{ url_for('commitments.list_view', view=tab, identity_id=selected_identity_id or '') }}">
+              {{ label }} ({{ counts.total if tab == 'all' else counts.get(tab, 0) }})
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+
+      <form method="get" action="{{ url_for('commitments.list_view') }}" class="d-flex align-items-center gap-2">
+        <input type="hidden" name="view" value="{{ view }}" />
+        <select name="identity_id" class="form-select form-select-sm w-auto" aria-label="Filter by identity">
+          <option value="">All identities</option>
+          {% for identity in identities %}
+            <option value="{{ identity.id }}" {% if selected_identity_id == identity.id %}selected{% endif %}>{{ identity.name }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-outline-secondary btn-sm">Filter</button>
+      </form>
+    </div>
+  </div>
+
+  {% if commitments %}
+    <div class="row g-3">
+      {% for comm in commitments %}
+        <div class="col-md-6">
+          <div class="forge-card {% if comm.identity %}forge-identity-card forge-accent-{{ color_slug_for_hex(comm.identity.color_hex) }}{% endif %} p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+              <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                <span class="badge forge-state-badge forge-comm-{{ comm.status }}">
+                  {{ commitment_status_labels.get(comm.status, comm.status) }}
+                </span>
+                <span class="small text-muted">
+                  {{ commitment_frequency_labels.get(comm.frequency, comm.frequency) }}
+                  &middot; Due {{ comm.due_date.strftime('%b %d, %Y') }}
+                </span>
+              </div>
+
+              <h2 class="h5 fw-bold mb-1">
+                <a href="{{ url_for('commitments.detail_view', commitment_id=comm.id) }}" class="text-decoration-none text-dark">
+                  {{ comm.title }}
+                </a>
+              </h2>
+
+              <div class="small text-muted mb-2">
+                <strong>Expected result:</strong> {{ comm.success_criteria }}
+              </div>
+
+              {% if comm.minimum_effort %}
+                <div class="small text-muted mb-2">
+                  <strong>Minimum effort:</strong> {{ comm.minimum_effort }}
+                </div>
+              {% endif %}
+
+              {% if comm.identity or comm.habit or comm.task or comm.goal %}
+                <div class="small text-muted mb-2">
+                  {% if comm.identity %}Identity: {{ comm.identity.name }}{% endif %}
+                  {% if comm.habit %} &middot; Habit: {{ comm.habit.title }}{% endif %}
+                  {% if comm.task %} &middot; Task: {{ comm.task.title }}{% endif %}
+                  {% if comm.goal %} &middot; Goal: {{ comm.goal.title }}{% endif %}
+                </div>
+              {% endif %}
+            </div>
+
+            <div class="pt-3 border-top d-flex justify-content-between align-items-center gap-2 mt-2">
+              <div class="small text-muted">
+                {% if comm.status == 'active' and comm.due_date < local_today %}
+                  Past due date — review or reschedule calmly
+                {% elif comm.rescheduled_count %}
+                  Rescheduled {{ comm.rescheduled_count }}x
+                {% else %}
+                  Created {{ comm.created_at.strftime('%b %d') }}
+                {% endif %}
+              </div>
+              <div class="d-flex gap-2">
+                <a href="{{ url_for('commitments.detail_view', commitment_id=comm.id) }}" class="btn btn-outline-primary btn-sm">Open</a>
+                {% if comm.status == 'missed' and not comm.recovery %}
+                  <a href="{{ url_for('commitments.recover_view', commitment_id=comm.id) }}" class="btn btn-outline-secondary btn-sm">Recover</a>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="forge-card p-5 text-center">
+      <h2 class="h5 fw-semibold mb-2">No commitments in this view</h2>
+      <p class="text-muted small mb-3">
+        Start with one small, realistic promise you can honor within the next few days.
+      </p>
+      <a href="{{ url_for('commitments.create_view') }}" class="btn btn-primary btn-sm">Create a Commitment</a>
+    </div>
+  {% endif %}
+{% endblock %}

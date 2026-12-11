@@ -1,0 +1,110 @@
+<!-- Command Palette Dialog (Cmd/Ctrl + K) -->
+<div
+  id="forge-palette-backdrop"
+  class="forge-palette-backdrop d-none"
+  role="dialog"
+  aria-modal="true"
+  aria-label="Command Palette"
+>
+  <div class="forge-palette">
+    <div class="p-2 border-bottom d-flex align-items-center gap-2">
+      <i class="bi bi-search text-muted ms-2" aria-hidden="true"></i>
+      <input
+        type="text"
+        id="forge-palette-input"
+        class="form-control border-0 bg-transparent"
+        placeholder="Jump to module or action..."
+        autocomplete="off"
+      />
+      <button type="button" class="btn btn-sm btn-outline-secondary" data-close-palette>Esc</button>
+    </div>
+    <div class="forge-palette-list">
+      <a class="forge-palette-item" data-palette-item data-keywords="today dashboard execution home" href="{{ url_for('main.index') }}">
+        <span><i class="bi bi-sun me-2"></i>Go to Today Command Center</span>
+        <span class="forge-kbd-hint">G T</span>
+      </a>
+      <a class="forge-palette-item" data-palette-item data-keywords="habits atomic routines" href="{{ url_for('habits.list_view') }}">
+        <span><i class="bi bi-check2-circle me-2"></i>Go to Habits</span>
+        <span class="forge-kbd-hint">G H</span>
+      </a>
+      <a class="forge-palette-item" data-palette-item data-keywords="new habit create" href="{{ url_for('habits.create_view') }}">
+        <span><i class="bi bi-plus-lg me-2"></i>Create New Habit</span>
+        <span class="small text-muted">Action</span>
+      </a>
+      <a class="forge-palette-item" data-palette-item data-keywords="tasks daily priorities" href="{{ url_for('tasks.list_view') }}">
+        <span><i class="bi bi-list-task me-2"></i>Go to Tasks</span>
+        <span class="forge-kbd-hint">G K</span>
+      </a>
+      <a class="forge-palette-item" data-palette-item data-keywords="focus timer pomodoro deep work" href="{{ url_for('focus.index_view') }}">
+        <span><i class="bi bi-stopwatch me-2"></i>Open Focus Timer</span>
+        <span class="forge-kbd-hint">G F</span>
+      </a>
+      <a class="forge-palette-item" data-palette-item data-keywords="identities values" href="{{ url_for('identities.list_view') }}">
+        <span><i class="bi bi-person-badge me-2"></i>Go to Identities</span>
+        <span class="forge-kbd-hint">G I</span>
+      </a>
+      <a class="forge-palette-item" data-palette-item data-keywords="goals milestones skills" href="{{ url_for('goals.list_view') }}">
+        <span><i class="bi bi-flag me-2"></i>Go to Long-Term Goals</span>
+        <span class="forge-kbd-hint">G G</span>
+      </a>
+      <a class="forge-palette-item" data-palette-item data-keywords="commitments promises self-trust" href="{{ url_for('commitments.list_view') }}">
+        <span><i class="bi bi-shield-check me-2"></i>Go to Commitments</span>
+        <span class="small text-muted">Direction</span>
+      </a>
+      <a class="forge-palette-item" data-palette-item data-keywords="self-trust analytics" href="{{ url_for('commitments.self_trust_view') }}">
+        <span><i class="bi bi-graph-up-arrow me-2"></i>Open Self-Trust Analytics</span>
+        <span class="small text-muted">Direction</span>
+      </a>
+      <a class="forge-palette-item" data-palette-item data-keywords="growth psychology reflection evidence intentions" href="{{ url_for('psychology.hub_view') }}">
+        <span><i class="bi bi-journal-richtext me-2"></i>Open Growth Hub &amp; Daily Reflection</span>
+        <span class="small text-muted">Direction</span>
+      </a>
+      <a class="forge-palette-item" data-palette-item data-keywords="analytics charts heatmap calendar" href="{{ url_for('analytics.overview_view') }}">
+        <span><i class="bi bi-bar-chart me-2"></i>Open Behavioral Analytics</span>
+        <span class="forge-kbd-hint">G A</span>
+      </a>
+      <a class="forge-palette-item" data-palette-item data-keywords="weekly review reports" href="{{ url_for('reviews.index_view') }}">
+        <span><i class="bi bi-journal-check me-2"></i>Open Weekly Reviews</span>
+        <span class="forge-kbd-hint">G R</span>
+      </a>
+      <a class="forge-palette-item" data-palette-item data-keywords="coach ai ask reflective" href="{{ url_for('reviews.coach_view') }}">
+        <span><i class="bi bi-chat-left-text me-2"></i>Ask Reflective Coach</span>
+        <span class="small text-muted">Insights</span>
+      </a>
+      <a class="forge-palette-item" data-palette-item data-keywords="knowledge learning records notes" href="{{ url_for('knowledge.list_view') }}">
+        <span><i class="bi bi-journal-bookmark me-2"></i>Open Knowledge Library</span>
+        <span class="small text-muted">Insights</span>
+      </a>
+      <a class="forge-palette-item" data-palette-item data-keywords="settings preferences timezone" href="{{ url_for('auth.settings') }}">
+        <span><i class="bi bi-sliders me-2"></i>Preferences</span>
+        <span class="small text-muted">System</span>
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Keyboard Shortcut Cheat Sheet (`?`) -->
+<div
+  id="forge-shortcut-sheet"
+  class="forge-palette-backdrop d-none"
+  role="dialog"
+  aria-modal="true"
+  aria-label="Keyboard Shortcuts"
+>
+  <div class="forge-palette p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+      <h2 class="h6 mb-0">Keyboard Shortcuts</h2>
+      <button type="button" class="btn btn-sm btn-outline-secondary" data-shortcut-close>Esc</button>
+    </div>
+    <div class="row g-2 small">
+      <div class="col-6 d-flex justify-content-between"><span>Command palette</span><kbd>Ctrl/⌘ K</kbd></div>
+      <div class="col-6 d-flex justify-content-between"><span>Focus quick-add</span><kbd>N</kbd></div>
+      <div class="col-6 d-flex justify-content-between"><span>Collapse rail</span><kbd>[</kbd></div>
+      <div class="col-6 d-flex justify-content-between"><span>Go to Today</span><kbd>G T</kbd></div>
+      <div class="col-6 d-flex justify-content-between"><span>Go to Habits</span><kbd>G H</kbd></div>
+      <div class="col-6 d-flex justify-content-between"><span>Go to Tasks</span><kbd>G K</kbd></div>
+      <div class="col-6 d-flex justify-content-between"><span>Go to Focus</span><kbd>G F</kbd></div>
+      <div class="col-6 d-flex justify-content-between"><span>Go to Goals</span><kbd>G G</kbd></div>
+    </div>
+  </div>
+</div>

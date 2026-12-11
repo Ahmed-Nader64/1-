@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "partials/_form_field.html" import render_field %}
+{% block title %}Preferences — {{ app_name }}{% endblock %}
+{% block content %}
+  <div class="row justify-content-center my-3 g-4">
+    <div class="col-md-8 col-lg-6">
+      <div class="forge-card p-4 mb-4">
+        <h1 class="h4 fw-bold mb-1">Account &amp; Cadence Preferences</h1>
+        <p class="text-muted small mb-4">Configure your local day rollover and reflection rhythm.</p>
+        <form method="post" action="{{ url_for('auth.settings') }}" novalidate>
+          {{ form.hidden_tag() }}
+          {{ render_field(form.display_name) }}
+          {{ render_field(form.timezone, help_text="Used to determine your local Today date and weekly review boundaries.") }}
+          {{ render_field(form.weekly_review_day) }}
+          {{ render_field(form.default_focus_minutes, help_text="Default session length in minutes (5–180).") }}
+          <div class="d-flex justify-content-end gap-2 mt-3">
+            <a href="{{ url_for('main.index') }}" class="btn btn-outline-secondary">Back</a>
+            {{ form.submit(class="btn btn-primary") }}
+          </div>
+        </form>
+      </div>
+
+      <div class="forge-card p-4 mb-4">
+        <h2 class="h5 fw-bold mb-1">Password &amp; Security</h2>
+        <p class="text-muted small mb-4">Use a strong password of at least 10 characters.</p>
+        <form method="post" action="{{ url_for('auth.change_password') }}" novalidate>
+          {{ password_form.hidden_tag() }}
+          {{ render_field(password_form.current_password) }}
+          {{ render_field(password_form.new_password, help_text="Minimum 10 characters.") }}
+          {{ render_field(password_form.confirm_new_password) }}
+          <div class="d-flex justify-content-end mt-3">
+            {{ password_form.submit(class="btn btn-outline-primary") }}
+          </div>
+        </form>
+      </div>
+
+      <div class="forge-card p-4">
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
+          <div>
+            <h2 class="h6 fw-semibold mb-1">Development Areas, Challenges &amp; Priorities</h2>
+            <p class="text-muted small mb-0">Update your onboarding reflections anytime as your focus evolves.</p>
+          </div>
+          <a href="{{ url_for('onboarding.step', step=2) }}" class="btn btn-outline-secondary btn-sm flex-shrink-0">
+            Review Setup
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

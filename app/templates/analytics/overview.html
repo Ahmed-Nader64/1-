@@ -1,0 +1,351 @@
+{% extends "base.html" %}
+{% block title %}Behavioral Analytics — {{ app_name }}{% endblock %}
+{% block content %}
+  <div id="analytics-root" data-api-url="{{ url_for('analytics_api.overview_api') }}">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+      <div>
+        <h1 class="h3 fw-bold mb-1">Behavioral Analytics</h1>
+        <p class="text-muted mb-0">
+          Separate, transparent indicators built from your real records—never a single hidden discipline grade.
+        </p>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('analytics.calendar_view') }}" class="btn btn-outline-primary btn-sm">
+          <i class="bi bi-calendar3 me-1"></i>Calendar View
+        </a>
+        <a href="{{ url_for('focus.index_view') }}" class="btn btn-outline-secondary btn-sm">
+          <i class="bi bi-stopwatch me-1"></i>Open Focus Timer
+        </a>
+      </div>
+    </div>
+
+    <div id="analytics-error-banner" class="alert alert-warning small d-none" role="alert"></div>
+
+    <!-- Time Period & Comparison Filter Bar -->
+    <div class="forge-card p-3 mb-4">
+      <div class="d-flex flex-column flex-xl-row justify-content-between align-items-xl-center gap-3">
+        <div class="btn-group btn-group-sm" role="group" aria-label="Preset periods">
+          {% for key, label in [('7d', '7 Days'), ('14d', '14 Days'), ('30d', '30 Days'), ('90d', '90 Days')] %}
+            <a href="{{ url_for('analytics.overview_view', range=key) }}" class="btn btn-outline-secondary {% if overview.bounds.range_key == key %}active{% endif %}">
+              {{ label }}
+            </a>
+          {% endfor %}
+        </div>
+
+        <form method="get" action="{{ url_for('analytics.overview_view') }}" class="d-flex flex-wrap align-items-center gap-2">
+          <label for="startDate" class="small text-muted mb-0">Custom:</label>
+          <input id="startDate" type="date" name="start" value="{{ overview.bounds.start_date }}" class="form-control form-control-sm w-auto" />
+          <span class="small text-muted">to</span>
+          <input id="endDate" type="date" name="end" value="{{ overview.bounds.end_date }}" class="form-control form-control-sm w-auto" aria-label="End date" />
+          <button type="submit" class="btn btn-outline-primary btn-sm">Apply</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Four Separate Transparent Indicators -->
+    <div class="row g-3 mb-4">
+      {% set hc = overview.indicators.habit_consistency %}
+      <div class="col-md-6 col-xl-3">
+        <div class="forge-card p-3 h-100">
+          <div class="small text-muted">Habit Consistency</div>
+          <div class="h3 fw-bold my-1">{{ hc.rate_pct ~ '%' if hc.rate_pct is not none else '—' }}</div>
+          <div class="small text-muted mb-1">{{ hc.formula }}</div>
+          <div class="small">{{ hc.interpretation }}</div>
+        </div>
+      </div>
+
+      {% set tc = overview.indicators.task_completion %}
+      <div class="col-md-6 col-xl-3">
+        <div class="forge-card p-3 h-100">
+          <div class="small text-muted">Task Completion</div>
+          <div class="h3 fw-bold my-1">{{ tc.rate_pct ~ '%' if tc.rate_pct is not none else '—' }}</div>
+          <div class="small text-muted mb-1">{{ tc.formula }}</div>
+          <div class="small">{{ tc.interpretation }}</div>
+        </div>
+      </div>
+
+      {% set cf = overview.indicators.commitment_fulfillment %}
+      <div class="col-md-6 col-xl-3">
+        <div class="forge-card p-3 h-100">
+          <div class="small text-muted">Commitment Fulfillment</div>
+          <div class="h3 fw-bold my-1">{{ cf.rate_pct ~ '%' if cf.rate_pct is not none else '—' }}</div>
+          <div class="small text-muted mb-1">{{ cf.formula }}</div>
+          <div class="small">{{ cf.interpretation }}</div>
+        </div>
+      </div>
+
+      {% set ft = overview.indicators.focus_time %}
+      <div class="col-md-6 col-xl-3">
+        <div class="forge-card p-3 h-100">
+          <div class="small text-muted">Focus Time</div>
+          <div class="h3 fw-bold my-1">{{ ft.total_minutes }} min</div>
+          <div class="small text-muted mb-1">{{ ft.formula }}</div>
+          <div class="small">{{ ft.interpretation }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 12-Week Habit Consistency Heatmap -->
+    <div class="forge-card p-4 mb-4">
+      <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
+        <div>
+          <h2 class="h5 fw-semibold mb-0">12-Week Habit Consistency Heatmap</h2>
+          <span class="small text-muted">{{ overview.heatmap.start_date }} to {{ overview.heatmap.end_date }}</span>
+        </div>
+        <span class="small text-muted">{{ overview.heatmap.active_days }} active days</span>
+      </div>
+
+      <div class="forge-heatmap-grid mb-3" role="grid" aria-label="12-week habit consistency heatmap">
+        {% for cell in overview.heatmap.cells %}
+          <div
+            class="forge-heat-cell forge-heat-{{ cell.level }}"
+            title="{{ cell.label }}: {{ cell.show_ups }}/{{ cell.eligible }} show-ups"
+          ></div>
+        {% endfor %}
+      </div>
+      <p class="small text-muted mb-0">{{ overview.heatmap.interpretation }}</p>
+    </div>
+
+    <!-- Weekly & Monthly Comparisons -->
+    <div class="row g-4 mb-4">
+      <div class="col-lg-6">
+        <div class="forge-card p-4 h-100">
+          <h2 class="h5 fw-semibold mb-1">Weekly Performance (Current vs. Previous Week)</h2>
+          <p class="small text-muted mb-3">{{ overview.weekly_comparison.interpretation }}</p>
+          <div class="forge-chart-box">
+            <canvas id="chart-weekly-comparison"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="forge-card p-4 h-100">
+          <h2 class="h5 fw-semibold mb-1">Monthly Comparison ({{ overview.monthly_comparison.current_month_label }} vs. {{ overview.monthly_comparison.previous_month_label }})</h2>
+          <p class="small text-muted mb-3">{{ overview.monthly_comparison.interpretation }}</p>
+          <div class="forge-chart-box">
+            <canvas id="chart-monthly-comparison"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Individual Habit Trends & Completion Distribution -->
+    <div class="row g-4 mb-4">
+      <div class="col-lg-7">
+        <div class="forge-card p-4 h-100">
+          <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-2">
+            <h2 class="h5 fw-semibold mb-0">Individual Habit Trends &amp; Comparison</h2>
+            {% if overview.all_habits %}
+              <form method="get" action="{{ url_for('analytics.overview_view') }}" class="d-flex flex-wrap gap-2 align-items-center">
+                <input type="hidden" name="range" value="{{ overview.bounds.range_key }}" />
+                <select name="habit_ids" multiple class="form-select form-select-sm w-auto" size="2" aria-label="Select habits to compare">
+                  {% for h in overview.all_habits %}
+                    <option value="{{ h.id }}" {% if h.id in overview.selected_habit_ids %}selected{% endif %}>{{ h.title }}</option>
+                  {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-outline-secondary btn-sm">Compare</button>
+              </form>
+            {% endif %}
+          </div>
+          <p class="small text-muted mb-3">{{ overview.habit_trends.interpretation }}</p>
+          <div class="forge-chart-box">
+            <canvas id="chart-habit-trends"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="forge-card p-4 h-100">
+          <h2 class="h5 fw-semibold mb-1">Habit Completion Distribution</h2>
+          <p class="small text-muted mb-3">{{ overview.completion_distribution.interpretation }}</p>
+          <div class="forge-chart-box">
+            <canvas id="chart-completion-dist"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Focus Session Charts & Identity Evidence -->
+    <div class="row g-4 mb-4">
+      <div class="col-lg-6">
+        <div class="forge-card p-4 h-100">
+          <h2 class="h5 fw-semibold mb-1">Focus Time Trend</h2>
+          <p class="small text-muted mb-3">{{ overview.focus_charts.interpretation }}</p>
+          <div class="forge-chart-box">
+            <canvas id="chart-focus-trend"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="forge-card p-4 h-100">
+          <h2 class="h5 fw-semibold mb-1">Focus Time by Identity</h2>
+          <p class="small text-muted mb-3">Shows which desired identities received concentrated deep work.</p>
+          <div class="forge-chart-box">
+            <canvas id="chart-focus-identity"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+      <div class="col-lg-6">
+        <div class="forge-card p-4 h-100">
+          <h2 class="h5 fw-semibold mb-1">Identity Evidence Distribution</h2>
+          <p class="small text-muted mb-3">{{ overview.identity_distribution.interpretation }}</p>
+          <div class="forge-chart-box">
+            <canvas id="chart-identity-evidence"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Goal Progress -->
+      <div class="col-lg-6">
+        <div class="forge-card p-4 h-100">
+          <h2 class="h5 fw-semibold mb-1">Goal Progress</h2>
+          <p class="small text-muted mb-3">Combines milestone completion, linked tasks, and focus investment.</p>
+          {% if overview.goal_progress %}
+            <div class="d-grid gap-3">
+              {% for g in overview.goal_progress %}
+                <div class="border rounded p-3">
+                  <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="fw-semibold small">{{ g.title }}</span>
+                    <span class="badge text-bg-light border">{{ g.progress_pct }}%</span>
+                  </div>
+                  <div class="small text-muted">
+                    Milestones: {{ g.milestones_done }}/{{ g.milestones_total }}
+                    &middot; Tasks: {{ g.tasks_done }}/{{ g.tasks_total }}
+                    &middot; Focus: {{ g.focus_minutes }}m
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="text-muted small mb-0">
+              No goals defined yet. <a href="{{ url_for('psychology.motivation_view') }}">Create a meaningful goal &rarr;</a>
+            </p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Behavioral Pattern Analysis -->
+    <div class="forge-card p-4">
+      <h2 class="h5 fw-semibold mb-1">Behavioral Pattern Analysis &amp; Interpretation</h2>
+      <p class="small text-muted mb-4">
+        Diagnostic signals to help you refine cues, scope, and schedules—never a judgment of personal worth.
+      </p>
+
+      {% set ba = overview.behavioral_analysis %}
+      <div class="row g-4">
+        <div class="col-md-6 col-lg-4">
+          <h3 class="h6 fw-semibold mb-2">Most Consistent Habits</h3>
+          {% if ba.most_consistent_habits %}
+            <ul class="list-unstyled small mb-0 d-grid gap-2">
+              {% for item in ba.most_consistent_habits %}
+                <li class="d-flex justify-content-between border-bottom pb-1">
+                  <span>{{ item.title }}</span>
+                  <strong>{{ item.rate_pct }}% ({{ item.show_ups }}/{{ item.eligible }})</strong>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="small text-muted mb-0">Not enough completed habit data yet.</p>
+          {% endif %}
+        </div>
+
+        <div class="col-md-6 col-lg-4">
+          <h3 class="h6 fw-semibold mb-2">Frequently Missed Habits</h3>
+          {% if ba.frequently_missed_habits %}
+            <ul class="list-unstyled small mb-0 d-grid gap-2">
+              {% for item in ba.frequently_missed_habits %}
+                <li class="border-bottom pb-1">
+                  <div class="d-flex justify-content-between">
+                    <span class="fw-medium">{{ item.title }}</span>
+                    <span class="text-muted">{{ item.missed }} missed</span>
+                  </div>
+                  <div class="text-muted">Friction: {{ item.top_obstacle }}</div>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="small text-muted mb-0">No frequently missed habits detected in this period.</p>
+          {% endif %}
+        </div>
+
+        <div class="col-md-6 col-lg-4">
+          <h3 class="h6 fw-semibold mb-2">Common Failure Reasons</h3>
+          {% if ba.common_failure_reasons %}
+            <ul class="list-unstyled small mb-0 d-grid gap-2">
+              {% for obs in ba.common_failure_reasons %}
+                <li class="d-flex justify-content-between border-bottom pb-1">
+                  <span>{{ obs.label }}</span>
+                  <span class="text-muted">{{ obs.count }}x</span>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="small text-muted mb-0">No obstacle tags logged in this window.</p>
+          {% endif %}
+        </div>
+
+        <div class="col-md-6 col-lg-4">
+          <h3 class="h6 fw-semibold mb-2">Changes in Performance</h3>
+          {% if ba.performance_changes %}
+            <ul class="small text-muted ps-3 mb-0 d-grid gap-1">
+              {% for line in ba.performance_changes %}
+                <li>{{ line }}</li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="small text-muted mb-0">Log two periods of activity to detect directional shifts.</p>
+          {% endif %}
+        </div>
+
+        <div class="col-md-6 col-lg-4">
+          <h3 class="h6 fw-semibold mb-2">Scheduling Problems</h3>
+          {% if ba.scheduling_problems.weakest_weekday %}
+            <p class="small text-muted mb-2">
+              Lowest weekday adherence: <strong>{{ ba.scheduling_problems.weakest_weekday.weekday }}</strong>
+              ({{ ba.scheduling_problems.weakest_weekday.rate_pct }}%).
+            </p>
+          {% endif %}
+          {% if ba.scheduling_problems.time_bucket_rates %}
+            <ul class="list-unstyled small text-muted mb-0 d-grid gap-1">
+              {% for tb in ba.scheduling_problems.time_bucket_rates %}
+                <li>{{ tb.bucket }}: {{ tb.rate_pct }}% ({{ tb.eligible }} scheduled)</li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="small text-muted mb-0">No scheduling friction patterns detected yet.</p>
+          {% endif %}
+        </div>
+
+        <div class="col-md-6 col-lg-4">
+          <h3 class="h6 fw-semibold mb-2">Patterns in Successful Days</h3>
+          {% set sp = ba.successful_day_patterns %}
+          {% if sp.successful_days_count > 0 %}
+            <ul class="small text-muted ps-3 mb-0 d-grid gap-1">
+              <li>{{ sp.successful_days_count }} of {{ sp.total_evaluated_days }} evaluated days reached &ge;75% habit adherence.</li>
+              {% if sp.best_weekday %}
+                <li>Strongest weekday: {{ sp.best_weekday.weekday }} ({{ sp.best_weekday.rate_pct }}%).</li>
+              {% endif %}
+              {% if sp.focus_overlap_pct is not none %}
+                <li>{{ sp.focus_overlap_pct }}% of strong days included a completed focus session.</li>
+              {% endif %}
+              {% if sp.reflection_overlap_pct is not none %}
+                <li>{{ sp.reflection_overlap_pct }}% included a daily reflection.</li>
+              {% endif %}
+            </ul>
+          {% else %}
+            <p class="small text-muted mb-0">Strong-day patterns will appear as you log multiple days.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+{% block scripts %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" crossorigin="anonymous"></script>
+  <script src="{{ url_for('static', filename='js/analytics_charts.js') }}"></script>
+{% endblock %}

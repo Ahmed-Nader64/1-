@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% from "errors/_error_card.html" import render_error_card %}
+{% block title %}Bad Request — {{ app_name }}{% endblock %}
+{% block content %}
+  {{ render_error_card(400, "Invalid Request", message or "The request could not be processed. Please check your input and try again.") }}
+{% endblock %}

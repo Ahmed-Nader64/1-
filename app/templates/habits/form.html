@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% from "partials/_form_field.html" import render_field %}
+{% block title %}{{ "Edit Habit" if mode == "edit" else "Design a New Habit" }} — {{ app_name }}{% endblock %}
+{% block content %}
+  <div class="row justify-content-center my-2">
+    <div class="col-lg-9">
+      <div class="mb-3">
+        <a href="{{ url_for('habits.detail_view', habit_id=habit.id) if mode == 'edit' else url_for('habits.list_view') }}" class="small text-decoration-none text-muted">
+          &larr; Back
+        </a>
+      </div>
+
+      <div class="forge-card p-4">
+        <h1 class="h4 fw-bold mb-1">
+          {{ "Edit Habit Design" if mode == "edit" else "Design a Habit (Atomic Habits)" }}
+        </h1>
+        <p class="text-muted small mb-4">
+          {% if mode == 'edit' %}
+            Updating a habit preserves all existing completion logs and historical target snapshots.
+          {% else %}
+            Make the behavior obvious, attractive, easy, and satisfying—with a clear 2-minute floor for low-energy days.
+          {% endif %}
+        </p>
+
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+
+          <h2 class="h6 fw-semibold border-bottom pb-2 mb-3">1. Core Definition &amp; Identity</h2>
+          {{ render_field(form.title) }}
+          {{ render_field(form.description) }}
+          <div class="row g-3">
+            <div class="col-md-4">{{ render_field(form.habit_type) }}</div>
+            <div class="col-md-4">{{ render_field(form.category) }}</div>
+            <div class="col-md-4">{{ render_field(form.identity_id) }}</div>
+          </div>
+          <div class="row g-3">
+            <div class="col-md-4">{{ render_field(form.start_date) }}</div>
+            <div class="col-md-4">{{ render_field(form.difficulty) }}</div>
+            <div class="col-md-4">{{ render_field(form.status) }}</div>
+          </div>
+
+          <h2 class="h6 fw-semibold border-bottom pb-2 mt-4 mb-3">2. Target &amp; Minimum Viable Habit (Make It Easy)</h2>
+          <div class="row g-3" data-target-section>
+            <div class="col-md-6">{{ render_field(form.target_value, help_text="Required for duration, quantity, and frequency habits.") }}</div>
+            <div class="col-md-6">{{ render_field(form.target_unit, help_text="e.g., minutes, pages, reps, times") }}</div>
+          </div>
+          {{ render_field(form.minimum_version, help_text="What is the 2-minute version you can still do on your busiest or lowest-energy day?") }}
+
+          {% if mode == 'create' %}
+            <h2 class="h6 fw-semibold border-bottom pb-2 mt-4 mb-3">3. Frequency, Schedule &amp; Reminders</h2>
+            <div class="row g-3">
+              <div class="col-md-6">{{ render_field(form.schedule_type) }}</div>
+              <div class="col-md-6">{{ render_field(form.preferred_time) }}</div>
+            </div>
+
+            <div class="mb-3 d-none" data-schedule-panel="specific_weekdays">
+              <label class="form-label fw-medium">Select Weekdays</label>
+              {{ form.weekdays(class="forge-weekday-list") }}
+            </div>
+
+            <div class="mb-3 d-none" data-schedule-panel="times_per_week">
+              {{ render_field(form.times_per_week) }}
+            </div>
+
+            <div class="mb-3 d-none" data-schedule-panel="interval_days">
+              {{ render_field(form.interval_days) }}
+            </div>
+
+            <div class="row g-3 align-items-center">
+              <div class="col-md-6">{{ render_field(form.reminder_enabled) }}</div>
+              <div class="col-md-6 d-none" data-reminder-panel>{{ render_field(form.reminder_time) }}</div>
+            </div>
+          {% else %}
+            <div class="alert alert-light border small mt-3 mb-4">
+              Current schedule: <strong>{{ habit.schedule_summary }}</strong>.
+              <a href="{{ url_for('habits.reschedule_view', habit_id=habit.id) }}" class="ms-1">Reschedule without losing history &rarr;</a>
+            </div>
+            <div class="d-none">
+              {{ form.schedule_type() }}
+            </div>
+          {% endif %}
+
+          <h2 class="h6 fw-semibold border-bottom pb-2 mt-4 mb-3">4. The Four Laws (Obvious, Attractive, Easy, Satisfying)</h2>
+          <div class="row g-3">
+            <div class="col-md-6">{{ render_field(form.cue_trigger) }}</div>
+            <div class="col-md-6">{{ render_field(form.cue_location) }}</div>
+          </div>
+          {{ render_field(form.routine_steps) }}
+          {{ render_field(form.motivation_note) }}
+          {{ render_field(form.environment_setup) }}
+          {{ render_field(form.reward_note) }}
+
+          <div class="border rounded p-3 mt-4" data-bad-habit-section>
+            <h2 class="h6 fw-semibold mb-1">5. Bad Habit / Abstinence Redesign (Optional)</h2>
+            <p class="text-muted small mb-3">
+              Especially useful for <strong>Abstinence</strong> habits: invert the Four Laws by removing triggers, adding friction, and defining a replacement action.
+            </p>
+            <div class="row g-3">
+              <div class="col-md-6">{{ render_field(form.bad_habit_trigger) }}</div>
+              <div class="col-md-6">{{ render_field(form.environment_change) }}</div>
+              <div class="col-md-6">{{ render_field(form.friction_plan) }}</div>
+              <div class="col-md-6">{{ render_field(form.alternative_behavior) }}</div>
+            </div>
+          </div>
+
+          {% if mode == 'create' %}
+            <h2 class="h6 fw-semibold border-bottom pb-2 mt-4 mb-3">6. Habit Stacking (Optional)</h2>
+            <div class="row g-3">
+              <div class="col-md-6">{{ render_field(form.stack_after_habit_id) }}</div>
+              <div class="col-md-6">{{ render_field(form.transition_cue) }}</div>
+            </div>
+          {% endif %}
+
+          <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+            <a href="{{ url_for('habits.detail_view', habit_id=habit.id) if mode == 'edit' else url_for('habits.list_view') }}" class="btn btn-outline-secondary">
+              Cancel
+            </a>
+            {{ form.submit(class="btn btn-primary") }}
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/habits.js') }}"></script>
+{% endblock %}

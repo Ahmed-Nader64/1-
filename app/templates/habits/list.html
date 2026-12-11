@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}Habits — {{ app_name }}{% endblock %}
+{% block content %}
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+      <h1 class="h3 fw-bold mb-1">Habit System</h1>
+      <p class="text-muted mb-0">
+        Design repeatable behaviors that are obvious, attractive, easy, and satisfying.
+      </p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('habits.stacks_view') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-diagram-3 me-1"></i>Habit Stacks
+      </a>
+      <a href="{{ url_for('habits.create_view') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>New Habit
+      </a>
+    </div>
+  </div>
+
+  <div class="forge-card p-3 mb-4">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+      <ul class="nav nav-pills">
+        <li class="nav-item">
+          <a class="nav-link {% if view == 'active' %}active{% endif %}" href="{{ url_for('habits.list_view', view='active', habit_type=selected_type, category=selected_category, identity_id=selected_identity_id or '') }}">
+            Active ({{ counts.active }})
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {% if view == 'paused' %}active{% endif %}" href="{{ url_for('habits.list_view', view='paused', habit_type=selected_type, category=selected_category, identity_id=selected_identity_id or '') }}">
+            Paused ({{ counts.paused }})
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {% if view == 'graduated' %}active{% endif %}" href="{{ url_for('habits.list_view', view='graduated', habit_type=selected_type, category=selected_category, identity_id=selected_identity_id or '') }}">
+            Graduated ({{ counts.graduated }})
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {% if view == 'archived' %}active{% endif %}" href="{{ url_for('habits.list_view', view='archived', habit_type=selected_type, category=selected_category, identity_id=selected_identity_id or '') }}">
+            Archived ({{ counts.archived }})
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {% if view == 'all' %}active{% endif %}" href="{{ url_for('habits.list_view', view='all', habit_type=selected_type, category=selected_category, identity_id=selected_identity_id or '') }}">
+            All ({{ counts.total }})
+          </a>
+        </li>
+      </ul>
+
+      <form method="get" action="{{ url_for('habits.list_view') }}" class="d-flex flex-wrap align-items-center gap-2">
+        <input type="hidden" name="view" value="{{ view }}" />
+        <select name="habit_type" class="form-select form-select-sm w-auto" aria-label="Filter by habit type">
+          <option value="">All types</option>
+          {% for slug, _ in habit_types %}
+            <option value="{{ slug }}" {% if selected_type == slug %}selected{% endif %}>{{ habit_type_labels.get(slug, slug) }}</option>
+          {% endfor %}
+        </select>
+        <select name="identity_id" class="form-select form-select-sm w-auto" aria-label="Filter by identity">
+          <option value="">All identities</option>
+          {% for identity in identities %}
+            <option value="{{ identity.id }}" {% if selected_identity_id == identity.id %}selected{% endif %}>{{ identity.name }}</option>
+          {% endfor %}
+        </select>
+        <select name="category" class="form-select form-select-sm w-auto" aria-label="Filter by category">
+          <option value="">All categories</option>
+          {% for slug, label in categories %}
+            <option value="{{ slug }}" {% if selected_category == slug %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-outline-secondary btn-sm">Filter</button>
+      </form>
+    </div>
+  </div>
+
+  {% if habits %}
+    <div class="row g-3">
+      {% for habit in habits %}
+        {% set stats = stats_by_id[habit.id] %}
+        <div class="col-md-6">
+          <div class="forge-card {% if habit.identity %}forge-identity-card forge-accent-{{ color_slug_for_hex(habit.identity.color_hex) }}{% endif %} p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <div class="d-flex flex-wrap gap-1 align-items-center">
+                  <span class="badge text-bg-light border">{{ habit_type_labels.get(habit.habit_type, habit.habit_type) }}</span>
+                  <span class="badge text-bg-light border fw-normal">{{ category_labels.get(habit.category, habit.category) }}</span>
+                </div>
+                <span class="badge text-bg-light border">{{ habit_status_labels.get(habit.status, habit.status) }}</span>
+              </div>
+
+              <h2 class="h5 fw-bold mb-1">
+                <a href="{{ url_for('habits.detail_view', habit_id=habit.id) }}" class="text-decoration-none text-dark">
+                  {{ habit.title }}
+                </a>
+              </h2>
+
+              {% if habit.identity %}
+                <div class="small text-muted mb-2">
+                  Identity: <a href="{{ url_for('identities.detail_view', identity_id=habit.identity.id) }}" class="text-decoration-none">{{ habit.identity.name }}</a>
+                </div>
+              {% endif %}
+
+              <div class="small mb-2">
+                <span class="text-muted">Target:</span> <strong>{{ habit.target_display }}</strong>
+                &middot;
+                <span class="text-muted">Schedule:</span> {{ habit.schedule_summary }}
+              </div>
+
+              <div class="small text-muted mb-2">
+                <strong>2-min floor:</strong> {{ habit.minimum_version }}
+              </div>
+
+              {% if habit.cue_trigger %}
+                <div class="small text-muted mb-2">
+                  <strong>Cue:</strong> {{ habit.cue_trigger }}{% if habit.cue_location %} ({{ habit.cue_location }}){% endif %}
+                </div>
+              {% endif %}
+
+              {% if habit.incoming_stacks or habit.outgoing_stacks %}
+                <div class="small text-primary mb-2">
+                  <i class="bi bi-link-45deg"></i>
+                  {% if habit.incoming_stacks %}
+                    After {{ habit.incoming_stacks[0].anchor_habit.title }}
+                  {% endif %}
+                  {% if habit.outgoing_stacks %}
+                    &rarr; {{ habit.outgoing_stacks[0].stacked_habit.title }}
+                  {% endif %}
+                </div>
+              {% endif %}
+            </div>
+
+            <div class="pt-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2">
+              <div class="small text-muted">
+                {{ stats.last_30d_show_ups }} show-up{{ '' if stats.last_30d_show_ups == 1 else 's' }} (30d)
+                &middot;
+                {{ stats.total_logged }} total logged
+              </div>
+              <div class="d-flex gap-2">
+                <a href="{{ url_for('habits.detail_view', habit_id=habit.id) }}" class="btn btn-outline-primary btn-sm">Open</a>
+                <a href="{{ url_for('habits.edit_view', habit_id=habit.id) }}" class="btn btn-outline-secondary btn-sm">Edit</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="forge-card p-5 text-center">
+      <h2 class="h5 fw-semibold mb-2">No habits in this view</h2>
+      <p class="text-muted small mb-3">
+        Start small: define the cue, a 2-minute minimum version, and the identity this behavior supports.
+      </p>
+      <a href="{{ url_for('habits.create_view') }}" class="btn btn-primary btn-sm">Create Your First Habit</a>
+    </div>
+  {% endif %}
+{% endblock %}

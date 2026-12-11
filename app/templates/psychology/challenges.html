@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% from "partials/_form_field.html" import render_field %}
+{% block title %}Discomfort Challenges — {{ app_name }}{% endblock %}
+{% block content %}
+  <div class="mb-4">
+    <div class="small mb-1">
+      <a href="{{ url_for('psychology.hub_view') }}" class="text-decoration-none text-muted">&larr; Growth Engine</a>
+    </div>
+    <h1 class="h3 fw-bold mb-1">Optional Discomfort Challenges</h1>
+    <p class="text-muted mb-0">
+      Practice acting according to your priorities despite temporary mental resistance—while honoring clear healthy boundaries against overexertion.
+    </p>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-5 d-flex flex-column gap-3">
+      <div class="forge-card p-4">
+        <h2 class="h5 fw-semibold mb-3">Plan a Healthy Challenge</h2>
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+          {{ render_field(form.title) }}
+          <div class="row g-2">
+            <div class="col-md-5">{{ render_field(form.planned_date) }}</div>
+            <div class="col-md-7">{{ render_field(form.identity_id) }}</div>
+          </div>
+          {{ render_field(form.resistance_expected) }}
+          {{ render_field(form.healthy_boundary, help_text="State clearly when you should scale down or rest instead of forcing through.") }}
+          {{ form.submit(class="btn btn-primary btn-sm") }}
+        </form>
+      </div>
+
+      <div class="forge-card p-4">
+        <h2 class="h6 fw-semibold mb-2">Healthy Starter Examples</h2>
+        <div class="d-grid gap-2">
+          {% for ex in examples %}
+            <button
+              type="button"
+              class="btn btn-outline-secondary btn-sm text-start"
+              data-challenge-example
+              data-title="{{ ex.title }}"
+              data-resistance="{{ ex.resistance }}"
+              data-boundary="{{ ex.boundary }}"
+            >
+              <div class="fw-semibold text-dark">{{ ex.title }}</div>
+              <div class="small text-muted">Boundary: {{ ex.boundary }}</div>
+            </button>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-7">
+      <div class="forge-card p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h5 fw-semibold mb-0">Challenges ({{ challenges|length }})</h2>
+          <div class="btn-group btn-group-sm">
+            <a href="{{ url_for('psychology.challenges_view', status='all') }}" class="btn btn-outline-secondary {% if status_filter == 'all' %}active{% endif %}">All</a>
+            <a href="{{ url_for('psychology.challenges_view', status='planned') }}" class="btn btn-outline-secondary {% if status_filter == 'planned' %}active{% endif %}">Planned</a>
+            <a href="{{ url_for('psychology.challenges_view', status='completed') }}" class="btn btn-outline-secondary {% if status_filter == 'completed' %}active{% endif %}">Completed</a>
+          </div>
+        </div>
+
+        {% if challenges %}
+          <div class="d-grid gap-3">
+            {% for ch in challenges %}
+              <div class="border rounded p-3">
+                <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                  <span class="badge text-bg-light border">{{ challenge_status_labels.get(ch.status, ch.status) }}</span>
+                  <span class="small text-muted">{{ ch.planned_date.strftime('%b %d, %Y') }}</span>
+                </div>
+                <div class="fw-semibold mb-1">{{ ch.title }}</div>
+                {% if ch.resistance_expected %}
+                  <div class="small text-muted">Expected resistance: {{ ch.resistance_expected }}</div>
+                {% endif %}
+                {% if ch.healthy_boundary %}
+                  <div class="small text-muted">Healthy boundary: {{ ch.healthy_boundary }}</div>
+                {% endif %}
+                {% if ch.reflection_after %}
+                  <div class="small text-muted mt-1"><strong>Afterwards:</strong> {{ ch.reflection_after }}</div>
+                {% endif %}
+
+                {% if ch.status == 'planned' %}
+                  <form method="post" action="{{ url_for('psychology.resolve_challenge_view', challenge_id=ch.id) }}" class="border-top pt-3 mt-3" novalidate>
+                    {{ resolve_form.hidden_tag() }}
+                    {{ render_field(resolve_form.status) }}
+                    {{ render_field(resolve_form.reflection_after) }}
+                    {{ render_field(resolve_form.add_to_efficacy) }}
+                    {{ resolve_form.submit(class="btn btn-outline-primary btn-sm") }}
+                  </form>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-muted small mb-0">No discomfort challenges planned yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/psychology.js') }}"></script>
+{% endblock %}

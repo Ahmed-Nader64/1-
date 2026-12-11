@@ -1,0 +1,1 @@
+"""WTForms definitions for FORGE."""

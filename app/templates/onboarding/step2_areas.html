@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "partials/_form_field.html" import render_field %}
+{% block title %}Onboarding: Focus Areas — {{ app_name }}{% endblock %}
+{% block content %}
+  <div class="row justify-content-center my-2">
+    <div class="col-lg-9">
+      {% include "onboarding/_stepper.html" %}
+
+      <div class="forge-card p-4">
+        <h2 class="h5 fw-bold mb-1">Which areas of development matter most right now?</h2>
+        <p class="text-muted small mb-4">
+          Choose the areas where steady behavioral progress would make the largest difference over the next month.
+        </p>
+
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+          <div class="row g-3 mb-4">
+            {% for subfield in form.areas %}
+              <div class="col-md-6">
+                <label class="forge-choice-card h-100" for="{{ subfield.id }}">
+                  <div class="form-check mb-1">
+                    {{ subfield(class="form-check-input") }}
+                    <span class="form-check-label fw-semibold">{{ subfield.label.text }}</span>
+                  </div>
+                  <div class="small text-muted ps-4">
+                    {{ area_descriptions.get(subfield.data, '') }}
+                  </div>
+                </label>
+              </div>
+            {% endfor %}
+          </div>
+
+          {{ render_field(form.custom_area) }}
+
+          <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+            <a href="{{ url_for('onboarding.step', step=1) }}" class="btn btn-outline-secondary">
+              &larr; Back
+            </a>
+            {{ form.submit(class="btn btn-primary") }}
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+{% endblock %}

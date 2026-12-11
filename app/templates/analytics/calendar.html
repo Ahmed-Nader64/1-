@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Behavioral Calendar — {{ app_name }}{% endblock %}
+{% block content %}
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+      <div class="small mb-1">
+        <a href="{{ url_for('analytics.overview_view') }}" class="text-decoration-none text-muted">&larr; Analytics Overview</a>
+      </div>
+      <h1 class="h3 fw-bold mb-1">Behavioral Calendar</h1>
+      <p class="text-muted mb-0">
+        Inspect your habit show-ups, focus sessions, commitment deadlines, and daily reflections across weeks and months.
+      </p>
+    </div>
+    <a href="{{ url_for('main.index') }}" class="btn btn-outline-secondary btn-sm">Back to Today</a>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="forge-card p-3 p-md-4">
+        <div id="forge-calendar" data-initial-date="{{ local_today.isoformat() }}"></div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="forge-card p-4">
+        <h2 class="h5 fw-semibold mb-3">Day Breakdown</h2>
+        <div id="calendar-day-detail">
+          <p class="small text-muted mb-0">Click any date or event on the calendar to inspect that day's behavioral record.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+{% block scripts %}
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js" crossorigin="anonymous"></script>
+  <script src="{{ url_for('static', filename='js/calendar_view.js') }}"></script>
+{% endblock %}

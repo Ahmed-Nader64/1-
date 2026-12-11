@@ -1,0 +1,258 @@
+{% extends "base.html" %}
+{% from "partials/_form_field.html" import render_field %}
+{% block title %}{{ habit.title }} — {{ app_name }}{% endblock %}
+{% block content %}
+  <div class="mb-3">
+    <a href="{{ url_for('habits.list_view') }}" class="small text-decoration-none text-muted">
+      &larr; All Habits
+    </a>
+  </div>
+
+  <div class="forge-card {% if habit.identity %}forge-identity-card forge-accent-{{ color_slug_for_hex(habit.identity.color_hex) }}{% endif %} p-4 mb-4">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-start gap-3">
+      <div>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+          <span class="badge text-bg-light border">{{ habit_type_labels.get(habit.habit_type, habit.habit_type) }}</span>
+          <span class="badge text-bg-light border">{{ category_labels.get(habit.category, habit.category) }}</span>
+          <span class="badge text-bg-light border">{{ habit_status_labels.get(habit.status, habit.status) }}</span>
+          <span class="badge text-bg-light border">{{ habit_difficulty_labels.get(habit.difficulty, habit.difficulty) }}</span>
+          <span class="small text-muted">&middot; Started {{ habit.start_date.strftime('%b %d, %Y') }}</span>
+        </div>
+        <h1 class="h3 fw-bold mb-1">{{ habit.title }}</h1>
+        {% if habit.identity %}
+          <div class="small mb-2">
+            Supports identity:
+            <a href="{{ url_for('identities.detail_view', identity_id=habit.identity.id) }}" class="fw-semibold text-decoration-none">
+              {{ habit.identity.name }}
+            </a>
+          </div>
+        {% endif %}
+        {% if habit.description %}
+          <p class="text-muted mb-2">{{ habit.description }}</p>
+        {% endif %}
+      </div>
+
+      <div class="d-flex flex-wrap gap-2 flex-shrink-0">
+        <a href="{{ url_for('habits.edit_view', habit_id=habit.id) }}" class="btn btn-outline-secondary btn-sm">Edit</a>
+        <a href="{{ url_for('habits.reschedule_view', habit_id=habit.id) }}" class="btn btn-outline-secondary btn-sm">Reschedule</a>
+        <a href="{{ url_for('habits.change_target_view', habit_id=habit.id) }}" class="btn btn-outline-secondary btn-sm">Change Target</a>
+
+        {% if habit.status == 'active' %}
+          <form method="post" action="{{ url_for('habits.change_status_view', habit_id=habit.id) }}" class="d-inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <input type="hidden" name="status" value="paused" />
+            <button type="submit" class="btn btn-outline-secondary btn-sm">Pause</button>
+          </form>
+        {% else %}
+          <form method="post" action="{{ url_for('habits.change_status_view', habit_id=habit.id) }}" class="d-inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <input type="hidden" name="status" value="active" />
+            <button type="submit" class="btn btn-outline-primary btn-sm">Activate</button>
+          </form>
+        {% endif %}
+
+        {% if habit.status != 'archived' %}
+          <form method="post" action="{{ url_for('habits.change_status_view', habit_id=habit.id) }}" class="d-inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <input type="hidden" name="status" value="archived" />
+            <button type="submit" class="btn btn-outline-secondary btn-sm">Archive</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="row g-3 mt-3 pt-3 border-top">
+      <div class="col-6 col-md-3">
+        <div class="small text-muted">Current Target</div>
+        <div class="fw-bold">{{ habit.target_display }}</div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="small text-muted">2-Minute Minimum</div>
+        <div class="fw-bold">{{ habit.minimum_version }}</div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="small text-muted">Current Schedule</div>
+        <div class="fw-bold">{{ habit.schedule_summary }}</div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="small text-muted">Logged Show-Ups</div>
+        <div class="fw-bold">{{ stats.completed_count + stats.minimum_count }} ({{ stats.minimum_count }} 2-min)</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-6 d-flex flex-column gap-4">
+      <div class="forge-card p-4">
+        <h2 class="h5 fw-semibold mb-3">Atomic Habits Design (Four Laws)</h2>
+        <dl class="row small mb-0">
+          <dt class="col-sm-4 text-muted">Obvious (Cue)</dt>
+          <dd class="col-sm-8">
+            {{ habit.cue_trigger or "Not specified yet" }}
+            {% if habit.cue_location %}<span class="text-muted"> &middot; {{ habit.cue_location }}</span>{% endif %}
+          </dd>
+
+          <dt class="col-sm-4 text-muted">Routine</dt>
+          <dd class="col-sm-8">{{ habit.routine_steps or "Not specified yet" }}</dd>
+
+          <dt class="col-sm-4 text-muted">Attractive (Why)</dt>
+          <dd class="col-sm-8">{{ habit.motivation_note or "Not specified yet" }}</dd>
+
+          <dt class="col-sm-4 text-muted">Easy (Environment)</dt>
+          <dd class="col-sm-8">{{ habit.environment_setup or "Not specified yet" }}</dd>
+
+          <dt class="col-sm-4 text-muted">Satisfying (Reward)</dt>
+          <dd class="col-sm-8 mb-0">{{ habit.reward_note or "Not specified yet" }}</dd>
+        </dl>
+      </div>
+
+      {% if habit.habit_type == 'abstinence' or habit.bad_habit_trigger or habit.environment_change or habit.friction_plan or habit.alternative_behavior %}
+        <div class="forge-card p-4">
+          <h2 class="h5 fw-semibold mb-3">Bad Habit Redesign &amp; Friction Plan</h2>
+          <dl class="row small mb-0">
+            <dt class="col-sm-4 text-muted">Trigger</dt>
+            <dd class="col-sm-8">{{ habit.bad_habit_trigger or "—" }}</dd>
+
+            <dt class="col-sm-4 text-muted">Environment Change</dt>
+            <dd class="col-sm-8">{{ habit.environment_change or "—" }}</dd>
+
+            <dt class="col-sm-4 text-muted">Friction Added</dt>
+            <dd class="col-sm-8">{{ habit.friction_plan or "—" }}</dd>
+
+            <dt class="col-sm-4 text-muted">Alternative Action</dt>
+            <dd class="col-sm-8 mb-0">{{ habit.alternative_behavior or "—" }}</dd>
+          </dl>
+        </div>
+      {% endif %}
+
+      <div class="forge-card p-4">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h2 class="h5 fw-semibold mb-0">Habit Stacking Links</h2>
+          <a href="{{ url_for('habits.stacks_view') }}" class="small text-decoration-none">Manage stacks &rarr;</a>
+        </div>
+        {% if habit.incoming_stacks or habit.outgoing_stacks %}
+          <ul class="list-unstyled small mb-0 d-grid gap-2">
+            {% for edge in habit.incoming_stacks %}
+              <li>
+                <span class="text-muted">Triggered after:</span>
+                <a href="{{ url_for('habits.detail_view', habit_id=edge.anchor_habit.id) }}" class="fw-semibold text-decoration-none">
+                  {{ edge.anchor_habit.title }}
+                </a>
+                {% if edge.transition_cue %} ({{ edge.transition_cue }}){% endif %}
+              </li>
+            {% endfor %}
+            {% for edge in habit.outgoing_stacks %}
+              <li>
+                <span class="text-muted">Followed by:</span>
+                <a href="{{ url_for('habits.detail_view', habit_id=edge.stacked_habit.id) }}" class="fw-semibold text-decoration-none">
+                  {{ edge.stacked_habit.title }}
+                </a>
+                {% if edge.transition_cue %} ({{ edge.transition_cue }}){% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="text-muted small mb-0">
+            Not stacked with another habit yet. <a href="{{ url_for('habits.stacks_view') }}">Connect it in a chain</a>.
+          </p>
+        {% endif %}
+      </div>
+
+      <div class="forge-card p-4">
+        <h2 class="h5 fw-semibold mb-1">Revision &amp; Schedule History</h2>
+        <p class="text-muted small mb-3">Changes are append-only so your past records stay accurate.</p>
+        {% if habit.revisions %}
+          <ul class="list-unstyled small mb-0 d-grid gap-2">
+            {% for rev in habit.revisions %}
+              <li class="border-bottom pb-2">
+                <div class="d-flex justify-content-between">
+                  <span class="fw-semibold">{{ habit_revision_labels.get(rev.revision_type, rev.revision_type) }}</span>
+                  <span class="text-muted">{{ rev.effective_date.strftime('%b %d, %Y') }}</span>
+                </div>
+                <div class="text-muted">
+                  {% if rev.target_value is not none %}Target: {{ "%g"|format(rev.target_value) }} {{ rev.target_unit or '' }} &middot; {% endif %}
+                  2-min: {{ rev.minimum_version }} &middot; {{ rev.schedule_summary or '' }}
+                </div>
+                {% if rev.change_reason %}
+                  <div class="text-muted">{{ rev.change_reason }}</div>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="col-lg-6 d-flex flex-column gap-4">
+      <div class="forge-card p-4">
+        <h2 class="h5 fw-semibold mb-1">Record Practice (Immediate Feedback)</h2>
+        <p class="text-muted small mb-3">
+          Log full completion, a 2-minute win, an intentional skip, or a missed day with obstacle notes.
+        </p>
+        <form method="post" action="{{ url_for('habits.record_practice_view', habit_id=habit.id) }}" novalidate>
+          {{ practice_form.hidden_tag() }}
+          <div class="row g-3">
+            <div class="col-md-5">{{ render_field(practice_form.log_date) }}</div>
+            <div class="col-md-7">{{ render_field(practice_form.status) }}</div>
+          </div>
+          <div class="row g-3">
+            <div class="col-md-4">{{ render_field(practice_form.achieved_value) }}</div>
+            <div class="col-md-4">{{ render_field(practice_form.experienced_difficulty) }}</div>
+            <div class="col-md-4">{{ render_field(practice_form.obstacle_tag) }}</div>
+          </div>
+          {{ render_field(practice_form.note) }}
+          {% if habit.identity_id %}
+            {{ render_field(practice_form.add_to_evidence) }}
+          {% else %}
+            <div class="d-none">{{ practice_form.add_to_evidence() }}</div>
+          {% endif %}
+          {{ practice_form.submit(class="btn btn-primary btn-sm") }}
+        </form>
+      </div>
+
+      <div class="forge-card p-4">
+        <h2 class="h5 fw-semibold mb-1">Completion History</h2>
+        <p class="text-muted small mb-3">
+          Each entry retains the target and 2-minute minimum that were active on that day.
+        </p>
+        {% if habit.logs %}
+          <div class="d-grid gap-2">
+            {% for entry in habit.logs %}
+              <div class="border-bottom pb-2">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                  <span class="fw-semibold small">
+                    {{ entry.log_date.strftime('%b %d, %Y') }}
+                    {% if entry.completed_at %}
+                      {% set local_ts = to_local_datetime(entry.completed_at, current_user.timezone) %}
+                      <span class="text-muted fw-normal">at {{ local_ts.strftime('%H:%M') }}</span>
+                    {% endif %}
+                  </span>
+                  <span class="badge forge-state-badge forge-state-{{ entry.status }}">
+                    {{ habit_log_status_labels.get(entry.status, entry.status) }}
+                  </span>
+                </div>
+                <div class="small text-muted">
+                  Target at time of log: {{ entry.target_snapshot_display }}
+                  {% if entry.achieved_value is not none %}
+                    &middot; Logged: {{ "%g"|format(entry.achieved_value) }} {{ entry.target_snapshot_unit or '' }}
+                  {% endif %}
+                  {% if entry.experienced_difficulty %}
+                    &middot; Difficulty: {{ experienced_difficulty_labels.get(entry.experienced_difficulty, entry.experienced_difficulty) }}
+                  {% endif %}
+                  {% if entry.obstacle_tag %}
+                    &middot; Obstacle: {{ obstacle_tag_labels.get(entry.obstacle_tag, entry.obstacle_tag) }}
+                  {% endif %}
+                </div>
+                {% if entry.note %}
+                  <div class="small text-muted mt-1">{{ entry.note }}</div>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-muted small mb-0">No practice logs recorded yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+{% endblock %}

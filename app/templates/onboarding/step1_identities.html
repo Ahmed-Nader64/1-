@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% from "partials/_form_field.html" import render_field %}
+{% block title %}Onboarding: Desired Identities — {{ app_name }}{% endblock %}
+{% block content %}
+  <div class="row justify-content-center my-2">
+    <div class="col-lg-10">
+      {% include "onboarding/_stepper.html" %}
+
+      <div class="row g-4">
+        <div class="col-lg-7">
+          <div class="forge-card p-4">
+            <h2 class="h5 fw-bold mb-1">Who are you practicing becoming?</h2>
+            <p class="text-muted small mb-4">
+              Start with 1 or 2 desired identities—there is no need to list everything at once. Identity is an evolving aspiration, never a permanent label.
+            </p>
+
+            {% if identities %}
+              <div class="mb-4">
+                <div class="small fw-semibold text-muted mb-2">Your defined identities ({{ identities|length }})</div>
+                <div class="d-grid gap-2">
+                  {% for identity in identities %}
+                    <div class="border rounded p-3 forge-identity-card forge-accent-{{ color_slug_for_hex(identity.color_hex) }} d-flex justify-content-between align-items-center gap-2">
+                      <div>
+                        <div class="fw-semibold">{{ identity.name }}</div>
+                        <div class="small text-muted">{{ category_labels.get(identity.category, identity.category) }}</div>
+                      </div>
+                      <a href="{{ url_for('identities.edit_view', identity_id=identity.id) }}" class="btn btn-outline-secondary btn-sm">
+                        Edit
+                      </a>
+                    </div>
+                  {% endfor %}
+                </div>
+              </div>
+            {% endif %}
+
+            <form method="post" novalidate>
+              {{ form.hidden_tag() }}
+              {{ render_field(form.name) }}
+              <div class="row g-3">
+                <div class="col-md-6">{{ render_field(form.category) }}</div>
+                <div class="col-md-6">{{ render_field(form.color_hex) }}</div>
+              </div>
+              {{ render_field(form.why_it_matters) }}
+              {{ render_field(form.supporting_behaviors) }}
+
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-3 border-top">
+                {{ form.submit(class="btn btn-outline-primary") }}
+                <a href="{{ url_for('onboarding.step', step=2) }}" class="btn btn-primary">
+                  Continue to Focus Areas &rarr;
+                </a>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="col-lg-5">
+          <div class="forge-card p-4">
+            <h3 class="h6 fw-semibold mb-2">Example Aspirations</h3>
+            <p class="text-muted small mb-3">
+              Select an example to prefill the form, or write your own in plain words.
+            </p>
+            <div class="d-grid gap-2">
+              {% for ex in examples %}
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary btn-sm text-start"
+                  data-identity-example
+                  data-title="{{ ex.title }}"
+                  data-category="{{ ex.category }}"
+                  data-description="{{ ex.description }}"
+                  data-reason="{{ ex.reason }}"
+                  data-behaviors="{{ ex.behaviors }}"
+                >
+                  <div class="fw-semibold text-dark">{{ ex.title }}</div>
+                  <div class="small text-muted">{{ ex.reason }}</div>
+                </button>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/identities.js') }}"></script>
+{% endblock %}

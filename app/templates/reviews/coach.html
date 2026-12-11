@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% from "partials/_form_field.html" import render_field %}
+
+{% block title %}Reflective Coach — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h3 mb-1">Personal Development Coach</h1>
+    <p class="text-muted mb-0">
+      Ask grounded questions about your authorized behavioral history. FORGE acts as a reflective assistant — never a clinical diagnostician or authority.
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('reviews.index_view') }}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-journal-check me-1"></i>Weekly Reviews
+    </a>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Ask Question Panel -->
+  <div class="col-lg-5">
+    <div class="card shadow-sm mb-3">
+      <div class="card-header bg-white py-3">
+        <h2 class="h6 mb-0">Suggested Reflective Questions</h2>
+      </div>
+      <div class="card-body d-flex flex-wrap gap-2">
+        {% for prompt in suggested_questions %}
+          <a
+            href="{{ url_for('reviews.coach_view', q=prompt) }}"
+            class="btn btn-outline-primary btn-sm text-start"
+          >
+            {{ prompt }}
+          </a>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card shadow-sm">
+      <div class="card-header bg-white py-3">
+        <h2 class="h5 mb-0">Ask a Question</h2>
+      </div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('reviews.coach_view') }}">
+          {{ form.hidden_tag() }}
+          {{ render_field(form.question) }}
+          {{ render_field(form.lookback_days) }}
+
+          <div class="mb-3">
+            <label class="form-label fw-medium">Data Scopes Coach May Inspect</label>
+            <div class="border rounded p-3 bg-light">
+              {% for subfield in form.authorized_scopes %}
+                <div class="form-check mb-1">
+                  {{ subfield(class="form-check-input") }}
+                  {{ subfield.label(class="form-check-label small") }}
+                </div>
+              {% endfor %}
+            </div>
+            {% for error in form.authorized_scopes.errors %}
+              <div class="text-danger small mt-1">{{ error }}</div>
+            {% endfor %}
+          </div>
+
+          <div class="mb-3">
+            <div class="form-check">
+              {{ form.consent_confirmed(class="form-check-input" + (" is-invalid" if form.consent_confirmed.errors else "")) }}
+              {{ form.consent_confirmed.label(class="form-check-label small") }}
+            </div>
+            {% for error in form.consent_confirmed.errors %}
+              <div class="text-danger small mt-1">{{ error }}</div>
+            {% endfor %}
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100">
+            <i class="bi bi-send me-1"></i>Ask Reflective Coach
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Q&A History -->
+  <div class="col-lg-7">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h2 class="h5 mb-0">Coach Conversations</h2>
+      {% if interactions %}
+        <form method="post" action="{{ url_for('reviews.clear_interactions_view') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" class="btn btn-outline-danger btn-sm">Clear History</button>
+        </form>
+      {% endif %}
+    </div>
+
+    {% if interactions %}
+      <div class="d-grid gap-3">
+        {% for entry in interactions %}
+          {% set resp = entry.response_data %}
+          <div class="card shadow-sm">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-start gap-2">
+              <div>
+                <div class="fw-semibold">{{ entry.question }}</div>
+                <div class="text-muted small">
+                  {{ entry.created_at.strftime("%b %d, %Y %H:%M") }} ·
+                  Topic: {{ entry.intent_topic }} ·
+                  Scopes: {{ entry.authorized_scopes | length }}
+                </div>
+              </div>
+              <form method="post" action="{{ url_for('reviews.delete_interaction_view', interaction_id=entry.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">Delete</button>
+              </form>
+            </div>
+            <div class="card-body small">
+              {% if resp.get('boundary_notice') %}
+                <div class="alert alert-warning py-2 mb-3">
+                  <strong>Scope &amp; Safety Notice:</strong> {{ resp.get('boundary_notice') }}
+                </div>
+              {% endif %}
+
+              <p class="mb-3 fw-medium">{{ resp.get('summary') }}</p>
+
+              {% if resp.get('observations') %}
+                <div class="fw-semibold text-primary mb-1">Observed from Your Records</div>
+                <ul class="mb-3">
+                  {% for obs in resp.get('observations', []) %}
+                    <li>{{ obs }}</li>
+                  {% endfor %}
+                </ul>
+              {% endif %}
+
+              {% if resp.get('hypotheses') %}
+                <div class="fw-semibold text-warning-emphasis mb-1">Tentative Hypotheses</div>
+                <ul class="mb-3 text-secondary">
+                  {% for hyp in resp.get('hypotheses', []) %}
+                    <li>{{ hyp }}</li>
+                  {% endfor %}
+                </ul>
+              {% endif %}
+
+              {% if resp.get('recommendations') %}
+                <div class="fw-semibold text-success mb-1">Realistic Optional Steps</div>
+                <ul class="mb-3">
+                  {% for rec in resp.get('recommendations', []) %}
+                    <li>{{ rec }}</li>
+                  {% endfor %}
+                </ul>
+              {% endif %}
+
+              {% if resp.get('reflective_questions') %}
+                <div class="border-start border-3 border-primary ps-3 text-muted">
+                  {% for rq in resp.get('reflective_questions', []) %}
+                    <div><strong>Reflect:</strong> {{ rq }}</div>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="card shadow-sm">
+        <div class="card-body text-center py-5 text-muted">
+          Select a suggested question on the left or type your own to inspect patterns across your authorized behavioral records.
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

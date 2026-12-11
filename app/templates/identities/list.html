@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Desired Identities — {{ app_name }}{% endblock %}
+{% block content %}
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+      <h1 class="h3 fw-bold mb-1">Desired Identities</h1>
+      <p class="text-muted mb-0">
+        Identity is a living aspiration—not a permanent label. Revise, evolve, or archive identities as you grow.
+      </p>
+    </div>
+    <div>
+      <a href="{{ url_for('identities.create_view') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>New Identity
+      </a>
+    </div>
+  </div>
+
+  {% if counts.active > 5 and view == 'active' %}
+    <div class="alert alert-info small mb-4">
+      You currently have {{ counts.active }} active identities. Focusing on 2–4 identities at once makes daily follow-through much easier—consider archiving or pausing anything that isn't a current priority.
+    </div>
+  {% endif %}
+
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <ul class="nav nav-pills">
+      <li class="nav-item">
+        <a class="nav-link {% if view == 'active' %}active{% endif %}" href="{{ url_for('identities.list_view', view='active', category=selected_category) }}">
+          Active ({{ counts.active }})
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if view == 'archived' %}active{% endif %}" href="{{ url_for('identities.list_view', view='archived', category=selected_category) }}">
+          Archived ({{ counts.archived }})
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if view == 'all' %}active{% endif %}" href="{{ url_for('identities.list_view', view='all', category=selected_category) }}">
+          All ({{ counts.total }})
+        </a>
+      </li>
+    </ul>
+
+    <form method="get" action="{{ url_for('identities.list_view') }}" class="d-flex align-items-center gap-2">
+      <input type="hidden" name="view" value="{{ view }}" />
+      <label for="categoryFilter" class="form-label small text-muted mb-0 text-nowrap">Category</label>
+      <select id="categoryFilter" name="category" class="form-select form-select-sm">
+        <option value="">All categories</option>
+        {% for slug, label in categories %}
+          <option value="{{ slug }}" {% if selected_category == slug %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-outline-secondary btn-sm">Filter</button>
+    </form>
+  </div>
+
+  {% if identities %}
+    <div class="row g-3">
+      {% for identity in identities %}
+        {% set stats = stats_by_id[identity.id] %}
+        <div class="col-md-6">
+          <div class="forge-card forge-identity-card forge-accent-{{ color_slug_for_hex(identity.color_hex) }} p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+              <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                <span class="small text-muted d-inline-flex align-items-center gap-2">
+                  <span class="forge-dot forge-dot-{{ color_slug_for_hex(identity.color_hex) }}"></span>
+                  {{ category_labels.get(identity.category, identity.category) }}
+                </span>
+                <span class="badge text-bg-light border">
+                  {{ identity_status_labels.get(identity.status, identity.status) }}
+                </span>
+              </div>
+
+              <h2 class="h5 fw-bold mb-2">
+                <a href="{{ url_for('identities.detail_view', identity_id=identity.id) }}" class="text-decoration-none text-dark">
+                  {{ identity.name }}
+                </a>
+              </h2>
+
+              {% if identity.description %}
+                <p class="text-muted small mb-2">{{ identity.description }}</p>
+              {% endif %}
+
+              {% if identity.why_it_matters %}
+                <p class="small mb-3">
+                  <span class="text-muted">Personal reason:</span> {{ identity.why_it_matters }}
+                </p>
+              {% endif %}
+
+              {% if identity.behavior_list %}
+                <div class="mb-3">
+                  <div class="small text-muted fw-medium mb-1">Supporting behaviors</div>
+                  <ul class="small text-muted ps-3 mb-0">
+                    {% for b in identity.behavior_list[:3] %}
+                      <li>{{ b }}</li>
+                    {% endfor %}
+                  </ul>
+                </div>
+              {% endif %}
+            </div>
+
+            <div class="pt-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <div class="small text-muted">
+                <span>{{ stats.connected_habits_count }} habit{{ '' if stats.connected_habits_count == 1 else 's' }}</span>
+                &middot;
+                <span>{{ stats.evidence_total }} evidence</span>
+                &middot;
+                <span>Since {{ identity.created_at.strftime('%b %d, %Y') }}</span>
+              </div>
+              <div class="d-flex gap-2">
+                <a href="{{ url_for('identities.detail_view', identity_id=identity.id) }}" class="btn btn-outline-primary btn-sm">
+                  Open
+                </a>
+                <a href="{{ url_for('identities.edit_view', identity_id=identity.id) }}" class="btn btn-outline-secondary btn-sm">
+                  Edit
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="forge-card p-5 text-center">
+      <h2 class="h5 fw-semibold mb-2">No identities in this view</h2>
+      <p class="text-muted small mb-3">
+        {% if view == 'archived' %}
+          Archived identities and their historical behavioral evidence will appear here.
+        {% else %}
+          Start with one clear aspiration—for example, "I am a disciplined learner."
+        {% endif %}
+      </p>
+      {% if view != 'archived' %}
+        <a href="{{ url_for('identities.create_view') }}" class="btn btn-primary btn-sm">Create Your First Identity</a>
+      {% endif %}
+    </div>
+  {% endif %}
+{% endblock %}

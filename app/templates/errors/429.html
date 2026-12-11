@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% from "errors/_error_card.html" import render_error_card %}
+{% block title %}Too Many Requests — {{ app_name }}{% endblock %}
+{% block content %}
+  {{ render_error_card(429, "Too Many Requests", message or "Too many attempts. Please wait a few minutes and try again.") }}
+{% endblock %}

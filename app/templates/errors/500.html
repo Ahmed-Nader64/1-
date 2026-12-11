@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% from "errors/_error_card.html" import render_error_card %}
+{% block title %}Server Error — {{ app_name }}{% endblock %}
+{% block content %}
+  {{ render_error_card(500, "Something Went Wrong", "An unexpected error occurred on our side. Your data remains safe.") }}
+{% endblock %}

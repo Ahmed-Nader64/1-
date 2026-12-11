@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}FORGE — Personal Behavioral Development System{% endblock %}
+{% block content %}
+  <div class="row align-items-center py-4 g-4">
+    <div class="col-lg-7">
+      <span class="forge-pill mb-3">
+        <i class="bi bi-layers"></i> Identity-Based Behavioral System
+      </span>
+      <h1 class="display-6 fw-bold mb-3">
+        Become the person you intend to be—one concrete vote at a time.
+      </h1>
+      <p class="lead text-muted mb-4">
+        FORGE connects desired identities, implementation intentions, scaled 2-minute habits,
+        self-trust commitments, focus execution, and honest reflection into a calm self-regulation loop.
+      </p>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('auth.register') }}" class="btn btn-primary px-4">Create Account</a>
+        <a href="{{ url_for('auth.login') }}" class="btn btn-outline-secondary px-4">Sign In</a>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="forge-card p-4">
+        <h2 class="h6 text-uppercase text-muted fw-semibold mb-3">Foundation Principles</h2>
+        <ul class="list-unstyled mb-0 d-grid gap-3">
+          <li class="d-flex gap-2">
+            <i class="bi bi-check2-circle text-success mt-1"></i>
+            <div>
+              <strong>Identity Before Streaks:</strong> Habits are votes for who you are becoming, not fragile counters.
+            </div>
+          </li>
+          <li class="d-flex gap-2">
+            <i class="bi bi-shield-check text-primary mt-1"></i>
+            <div>
+              <strong>Self-Trust Through Promises:</strong> Track kept and consciously renegotiated commitments honestly.
+            </div>
+          </li>
+          <li class="d-flex gap-2">
+            <i class="bi bi-sliders text-secondary mt-1"></i>
+            <div>
+              <strong>Diagnose Friction, Not Worth:</strong> Missed days point to environment or cue tweaks—never character flaws.
+            </div>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+{% endblock %}

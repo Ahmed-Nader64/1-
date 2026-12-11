@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "partials/_form_field.html" import render_field %}
+{% block title %}Daily Reflection — {{ app_name }}{% endblock %}
+{% block content %}
+  <div class="mb-4">
+    <div class="small mb-1">
+      <a href="{{ url_for('psychology.hub_view') }}" class="text-decoration-none text-muted">&larr; Growth Engine</a>
+    </div>
+    <h1 class="h3 fw-bold mb-1">Daily Reflection &amp; Self-Regulation</h1>
+    <p class="text-muted mb-0">
+      Observe your day with curiosity rather than judgment, notice what challenged you, and choose one practical adjustment for tomorrow.
+    </p>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="forge-card p-4">
+        <h2 class="h5 fw-semibold mb-3">
+          Reflection for {{ target_date.strftime('%A, %B %d, %Y') }}
+        </h2>
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+          <div class="row g-3">
+            <div class="col-md-4">{{ render_field(form.reflection_date) }}</div>
+            <div class="col-md-8">{{ render_field(form.acted_on_priorities) }}</div>
+          </div>
+          {{ render_field(form.priorities_note) }}
+          {{ render_field(form.what_challenged_me) }}
+          {{ render_field(form.what_i_learned) }}
+          {{ render_field(form.accomplished_despite_resistance) }}
+          {{ render_field(form.tomorrow_improvement) }}
+          <div class="row g-3">
+            <div class="col-md-6">{{ render_field(form.energy_level) }}</div>
+            <div class="col-md-6">{{ render_field(form.autonomy_feeling) }}</div>
+          </div>
+          {{ render_field(form.promote_resistance_win) }}
+          {{ form.submit(class="btn btn-primary") }}
+        </form>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="forge-card p-4">
+        <h2 class="h6 fw-semibold mb-3">Recent Reflections</h2>
+        {% if recent_reflections %}
+          <div class="d-grid gap-3">
+            {% for ref in recent_reflections %}
+              <div class="border-bottom pb-2">
+                <div class="d-flex justify-content-between align-items-center">
+                  <a href="{{ url_for('psychology.reflection_view', date_str=ref.reflection_date.isoformat()) }}" class="fw-semibold small text-decoration-none">
+                    {{ ref.reflection_date.strftime('%b %d, %Y') }}
+                  </a>
+                  <span class="badge text-bg-light border fw-normal">
+                    {{ priority_alignment_labels.get(ref.acted_on_priorities, ref.acted_on_priorities) }}
+                  </span>
+                </div>
+                {% if ref.what_i_learned %}
+                  <div class="small text-muted mt-1"><strong>Learned:</strong> {{ ref.what_i_learned }}</div>
+                {% endif %}
+                {% if ref.tomorrow_improvement %}
+                  <div class="small text-muted"><strong>Next tweak:</strong> {{ ref.tomorrow_improvement }}</div>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-muted small mb-0">Your saved reflections will appear here.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+{% endblock %}

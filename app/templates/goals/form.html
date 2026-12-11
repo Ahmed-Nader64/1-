@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% from "partials/_form_field.html" import render_field %}
+
+{% block title %}
+  {% if mode == 'edit' %}Edit Goal — {{ goal.title }}{% else %}New Goal{% endif %} — {{ app_name }}
+{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+  <a
+    href="{% if mode == 'edit' %}{{ url_for('goals.detail_view', goal_id=goal.id) }}{% else %}{{ url_for('goals.list_view') }}{% endif %}"
+    class="text-decoration-none small text-muted"
+  >
+    &larr; Back
+  </a>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-10">
+    <div class="forge-card p-4">
+      <div class="mb-4 pb-3 border-bottom">
+        <h1 class="h4 fw-bold mb-1">
+          {% if mode == 'edit' %}Edit Goal{% else %}Create a Structured Goal{% endif %}
+        </h1>
+        <p class="text-muted small mb-0">
+          Connect your short-, medium-, or long-term goal to a desired identity, measurable outcomes, concrete milestones, habits, and skills.
+        </p>
+      </div>
+
+      <form
+        method="post"
+        action="{% if mode == 'edit' %}{{ url_for('goals.edit_view', goal_id=goal.id) }}{% else %}{{ url_for('goals.create_view') }}{% endif %}"
+      >
+        {{ form.hidden_tag() }}
+
+        <div class="row">
+          <div class="col-md-8">{{ render_field(form.title) }}</div>
+          <div class="col-md-4">{{ render_field(form.horizon) }}</div>
+        </div>
+
+        <div class="row">
+          <div class="col-md-4">{{ render_field(form.category) }}</div>
+          <div class="col-md-4">{{ render_field(form.priority) }}</div>
+          <div class="col-md-4">{{ render_field(form.status) }}</div>
+        </div>
+
+        <div class="row">
+          <div class="col-md-4">{{ render_field(form.identity_id) }}</div>
+          <div class="col-md-4">{{ render_field(form.start_date) }}</div>
+          <div class="col-md-4">{{ render_field(form.target_date) }}</div>
+        </div>
+
+        <div class="row">
+          <div class="col-md-6">{{ render_field(form.description) }}</div>
+          <div class="col-md-6">{{ render_field(form.why_it_matters) }}</div>
+        </div>
+
+        {{ render_field(form.measurable_outcomes, help_text="List concrete outcomes one per line so success is verifiable.") }}
+
+        {% if mode == 'create' %}
+          {{ render_field(form.initial_milestones, help_text="Break the goal into ordered steps (one per line). Goal progress is calculated directly from completed milestones.") }}
+        {% else %}
+          <div class="alert alert-light border small mb-3">
+            <i class="bi bi-list-check me-1"></i>
+            Milestones are managed directly in the goal workspace so historical milestone completion and evidence notes are preserved.
+          </div>
+        {% endif %}
+
+        <hr class="my-3" />
+        <h2 class="h6 text-muted text-uppercase mb-3">Connected Habits &amp; Skills</h2>
+        <div class="row">
+          <div class="col-md-6">
+            {{ render_field(form.habit_ids, help_text="Hold Ctrl/Cmd to select multiple habits, or link/unlink anytime from the goal workspace.") }}
+          </div>
+          <div class="col-md-6">
+            {{ render_field(form.skill_ids, help_text="Connected skills track manual evidence-based proficiency separately from activity volume.") }}
+          </div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 mt-2">
+          <button type="submit" class="btn btn-primary">
+            <i class="bi bi-check-lg me-1"></i>
+            {% if mode == 'edit' %}Update Goal{% else %}Save Goal{% endif %}
+          </button>
+          <a
+            href="{% if mode == 'edit' %}{{ url_for('goals.detail_view', goal_id=goal.id) }}{% else %}{{ url_for('goals.list_view') }}{% endif %}"
+            class="btn btn-outline-secondary"
+          >
+            Cancel
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% set steps = [
+  (1, "1. Desired Identities"),
+  (2, "2. Focus Areas"),
+  (3, "3. Challenges"),
+  (4, "4. Initial Priorities")
+] %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
+  <div>
+    <span class="forge-pill mb-2">Guided Setup &middot; Step {{ step }} of 4</span>
+    <h1 class="h3 fw-bold mb-0">Shape your personal development system</h1>
+  </div>
+  <form method="post" action="{{ url_for('onboarding.skip') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <button type="submit" class="btn btn-link btn-sm text-muted text-decoration-none px-0">
+      Skip setup for now
+    </button>
+  </form>
+</div>
+
+<div class="forge-stepper mb-4" role="navigation" aria-label="Onboarding steps">
+  {% for num, label in steps %}
+    <a
+      href="{{ url_for('onboarding.step', step=num) }}"
+      class="forge-step-item {% if step == num %}is-active{% elif step > num %}is-complete{% endif %}"
+    >
+      {{ label }}
+    </a>
+  {% endfor %}
+</div>

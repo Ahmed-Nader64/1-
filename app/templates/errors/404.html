@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% from "errors/_error_card.html" import render_error_card %}
+{% block title %}Page Not Found — {{ app_name }}{% endblock %}
+{% block content %}
+  {{ render_error_card(404, "Page Not Found", "The page or resource you requested does not exist.") }}
+{% endblock %}

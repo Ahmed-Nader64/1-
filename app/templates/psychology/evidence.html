@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Identity Evidence — {{ app_name }}{% endblock %}
+{% block content %}
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+      <div class="small mb-1">
+        <a href="{{ url_for('psychology.hub_view') }}" class="text-decoration-none text-muted">&larr; Growth Engine</a>
+      </div>
+      <h1 class="h3 fw-bold mb-1">Identity Evidence</h1>
+      <p class="text-muted mb-0">
+        Every completed habit, kept commitment, and healthy challenge casts a real vote for the person you are becoming.
+      </p>
+    </div>
+    <a href="{{ url_for('identities.list_view') }}" class="btn btn-outline-secondary btn-sm">Manage Identities</a>
+  </div>
+
+  <div class="forge-card p-3 mb-4">
+    <form method="get" action="{{ url_for('psychology.evidence_view') }}" class="d-flex flex-wrap align-items-center gap-2">
+      <label for="identitySelect" class="small text-muted mb-0">Filter by identity:</label>
+      <select id="identitySelect" name="identity_id" class="form-select form-select-sm w-auto">
+        <option value="">All identities ({{ feed.total_items }})</option>
+        {% for identity in feed.identities %}
+          <option value="{{ identity.id }}" {% if feed.selected_identity_id == identity.id %}selected{% endif %}>
+            {{ identity.name }} ({{ feed.counts_by_identity.get(identity.id, 0) }})
+          </option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-outline-primary btn-sm">Filter</button>
+    </form>
+  </div>
+
+  {% if feed["items"] %}
+    <div class="forge-card p-4">
+      <div class="d-grid gap-3">
+        {% for item in feed["items"] %}
+          <div class="border-bottom pb-3 forge-identity-card forge-accent-{{ color_slug_for_hex(item.identity.color_hex) }} ps-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+              <div class="d-flex align-items-center gap-2">
+                <span class="badge text-bg-light border">{{ item.source_label }}</span>
+                <a href="{{ url_for('identities.detail_view', identity_id=item.identity.id) }}" class="small fw-semibold text-decoration-none">
+                  {{ item.identity.name }}
+                </a>
+              </div>
+              <span class="small text-muted">{{ item.evidence_date.strftime('%b %d, %Y') }}</span>
+            </div>
+            <div class="fw-medium">{{ item.title }}</div>
+            <div class="small text-muted">{{ item.detail }}</div>
+            {% if item.note %}
+              <div class="small text-muted mt-1">{{ item.note }}</div>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% else %}
+    <div class="forge-card p-5 text-center">
+      <h2 class="h5 fw-semibold mb-2">No identity evidence yet</h2>
+      <p class="text-muted small mb-0">
+        Connect habits or commitments to an identity and log your actions on Today's dashboard to see evidence accumulate here.
+      </p>
+    </div>
+  {% endif %}
+{% endblock %}

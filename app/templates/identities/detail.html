@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+{% from "partials/_form_field.html" import render_field %}
+{% block title %}{{ identity.name }} — {{ app_name }}{% endblock %}
+{% block content %}
+  <div class="mb-3">
+    <a href="{{ url_for('identities.list_view') }}" class="small text-decoration-none text-muted">
+      &larr; All Desired Identities
+    </a>
+  </div>
+
+  <div class="forge-card forge-identity-card forge-accent-{{ color_slug_for_hex(identity.color_hex) }} p-4 mb-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-3">
+      <div>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+          <span class="forge-dot forge-dot-{{ color_slug_for_hex(identity.color_hex) }}"></span>
+          <span class="small text-muted">{{ category_labels.get(identity.category, identity.category) }}</span>
+          <span class="badge text-bg-light border">{{ identity_status_labels.get(identity.status, identity.status) }}</span>
+          <span class="small text-muted">&middot; Created {{ identity.created_at.strftime('%b %d, %Y') }}</span>
+        </div>
+        <h1 class="h3 fw-bold mb-2">{{ identity.name }}</h1>
+        {% if identity.description %}
+          <p class="text-muted mb-2">{{ identity.description }}</p>
+        {% endif %}
+        {% if identity.why_it_matters %}
+          <p class="small mb-1"><strong>Personal reason:</strong> {{ identity.why_it_matters }}</p>
+        {% endif %}
+        {% if identity.who_it_serves %}
+          <p class="small mb-0"><strong>Who it serves:</strong> {{ identity.who_it_serves }}</p>
+        {% endif %}
+      </div>
+
+      <div class="d-flex flex-wrap gap-2 flex-shrink-0">
+        <a href="{{ url_for('identities.edit_view', identity_id=identity.id) }}" class="btn btn-outline-secondary btn-sm">
+          <i class="bi bi-pencil me-1"></i>Edit / Evolve
+        </a>
+        {% if identity.status == 'archived' %}
+          <form method="post" action="{{ url_for('identities.restore_view', identity_id=identity.id) }}" class="d-inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn btn-outline-primary btn-sm">Restore</button>
+          </form>
+        {% else %}
+          <form method="post" action="{{ url_for('identities.archive_view', identity_id=identity.id) }}" class="d-inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn btn-outline-secondary btn-sm">Archive</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="row g-3 mt-3 pt-3 border-top">
+      <div class="col-4 col-md-3">
+        <div class="small text-muted">Connected Habits</div>
+        <div class="h5 fw-bold mb-0">{{ stats.connected_habits_count }}</div>
+      </div>
+      <div class="col-4 col-md-3">
+        <div class="small text-muted">Evidence (Last 30d)</div>
+        <div class="h5 fw-bold mb-0">{{ stats.evidence_last_30d }}</div>
+      </div>
+      <div class="col-4 col-md-3">
+        <div class="small text-muted">Total Evidence</div>
+        <div class="h5 fw-bold mb-0">{{ stats.evidence_total }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-5 d-flex flex-column gap-4">
+      <div class="forge-card p-4">
+        <h2 class="h5 fw-semibold mb-2">Supporting Behaviors</h2>
+        {% if identity.behavior_list %}
+          <ul class="small mb-0 ps-3 d-grid gap-1">
+            {% for item in identity.behavior_list %}
+              <li>{{ item }}</li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="text-muted small mb-0">
+            No supporting behaviors listed yet. <a href="{{ url_for('identities.edit_view', identity_id=identity.id) }}">Add behaviors</a> that express this identity.
+          </p>
+        {% endif %}
+      </div>
+
+      <div class="forge-card p-4">
+        <h2 class="h5 fw-semibold mb-1">Connected Habits</h2>
+        <p class="text-muted small mb-3">Concrete repeatable habits that cast daily votes for this identity.</p>
+
+        {% if identity.habits %}
+          <div class="d-grid gap-2 mb-4">
+            {% for habit in identity.habits %}
+              <div class="border rounded p-3 d-flex justify-content-between align-items-start gap-2">
+                <div>
+                  <div class="fw-semibold small">
+                    <a href="{{ url_for('habits.detail_view', habit_id=habit.id) }}" class="text-decoration-none">
+                      {{ habit.title }}
+                    </a>
+                    <span class="badge text-bg-light border fw-normal ms-1">{{ habit_type_labels.get(habit.habit_type, habit.habit_type) }}</span>
+                  </div>
+                  <div class="text-muted small">2-min floor: {{ habit.minimum_version }}</div>
+                  <div class="text-muted small">
+                    {{ habit.schedule_summary }}
+                    {% if habit.cue_trigger %} &middot; Cue: {{ habit.cue_trigger }}{% endif %}
+                  </div>
+                </div>
+                <form method="post" action="{{ url_for('identities.disconnect_habit_view', identity_id=identity.id, habit_id=habit.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button type="submit" class="btn btn-outline-secondary btn-sm">Disconnect</button>
+                </form>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-muted small mb-3">No habits connected yet.</p>
+        {% endif %}
+
+        {% if linkable_habits %}
+          <form method="post" action="{{ url_for('identities.link_existing_habit_view', identity_id=identity.id) }}" class="mb-4 pb-3 border-bottom" novalidate>
+            {{ link_habit_form.hidden_tag() }}
+            <div class="small fw-semibold mb-2">Connect an Existing Habit</div>
+            {{ render_field(link_habit_form.habit_id) }}
+            {{ link_habit_form.submit(class="btn btn-outline-primary btn-sm") }}
+          </form>
+        {% endif %}
+
+        <form method="post" action="{{ url_for('identities.connect_new_habit_view', identity_id=identity.id) }}" novalidate>
+          {{ new_habit_form.hidden_tag() }}
+          <div class="small fw-semibold mb-2">Create &amp; Connect a New Habit</div>
+          {{ render_field(new_habit_form.title) }}
+          {{ render_field(new_habit_form.minimum_version) }}
+          {{ render_field(new_habit_form.schedule_type) }}
+          {{ render_field(new_habit_form.cue_trigger) }}
+          {{ render_field(new_habit_form.cue_location) }}
+          {{ new_habit_form.submit(class="btn btn-primary btn-sm") }}
+        </form>
+      </div>
+    </div>
+
+    <div class="col-lg-7 d-flex flex-column gap-4">
+      <div class="forge-card p-4">
+        <h2 class="h5 fw-semibold mb-1">Record Behavioral Evidence</h2>
+        <p class="text-muted small mb-3">
+          Confidence grows from observable proof of action—even small steps on difficult days.
+        </p>
+        <form method="post" action="{{ url_for('identities.add_evidence_view', identity_id=identity.id) }}" novalidate>
+          {{ evidence_form.hidden_tag() }}
+          {{ render_field(evidence_form.summary) }}
+          <div class="row g-3">
+            <div class="col-md-5">{{ render_field(evidence_form.evidence_date) }}</div>
+            <div class="col-md-7">{{ render_field(evidence_form.habit_id) }}</div>
+          </div>
+          {{ render_field(evidence_form.note) }}
+          {{ evidence_form.submit(class="btn btn-primary btn-sm") }}
+        </form>
+      </div>
+
+      <div class="forge-card p-4">
+        <h2 class="h5 fw-semibold mb-1">Evidence Supporting This Identity</h2>
+        <p class="text-muted small mb-3">
+          A factual log of actions you have taken—used as evidence of capability, never as a score of personal worth.
+        </p>
+
+        {% if identity.evidence_entries %}
+          <div class="d-grid gap-3">
+            {% for entry in identity.evidence_entries %}
+              <div class="border-bottom pb-3 d-flex justify-content-between align-items-start gap-3">
+                <div>
+                  <div class="fw-medium">{{ entry.summary }}</div>
+                  <div class="small text-muted mt-1">
+                    <span>{{ entry.evidence_date.strftime('%b %d, %Y') }}</span>
+                    &middot;
+                    <span class="badge text-bg-light border fw-normal">
+                      {{ evidence_source_labels.get(entry.source_type, entry.source_type) }}
+                    </span>
+                    {% if entry.habit %}
+                      &middot; <span>Habit: {{ entry.habit.title }}</span>
+                    {% endif %}
+                  </div>
+                  {% if entry.note %}
+                    <p class="small text-muted mt-2 mb-0">{{ entry.note }}</p>
+                  {% endif %}
+                </div>
+                <form method="post" action="{{ url_for('identities.delete_evidence_view', identity_id=identity.id, evidence_id=entry.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button type="submit" class="btn btn-outline-secondary btn-sm" aria-label="Remove evidence">Remove</button>
+                </form>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-muted small mb-0">
+            No evidence recorded yet. Log your first concrete action above to start building visible proof.
+          </p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+{% endblock %}

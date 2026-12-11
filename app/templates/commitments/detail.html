@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+{% from "partials/_form_field.html" import render_field %}
+{% block title %}{{ commitment.title }} — {{ app_name }}{% endblock %}
+{% block content %}
+  <div class="mb-3">
+    <a href="{{ url_for('commitments.list_view') }}" class="small text-decoration-none text-muted">
+      &larr; All Commitments
+    </a>
+  </div>
+
+  <div class="forge-card {% if commitment.identity %}forge-identity-card forge-accent-{{ color_slug_for_hex(commitment.identity.color_hex) }}{% endif %} p-4 mb-4">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-start gap-3">
+      <div>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+          <span class="badge forge-state-badge forge-comm-{{ commitment.status }}">
+            {{ commitment_status_labels.get(commitment.status, commitment.status) }}
+          </span>
+          <span class="badge text-bg-light border">
+            {{ commitment_frequency_labels.get(commitment.frequency, commitment.frequency) }}
+          </span>
+          <span class="small text-muted">
+            Deadline: {{ commitment.due_date.strftime('%b %d, %Y') }}
+            {% if commitment.original_due_date != commitment.due_date %}
+              (Originally {{ commitment.original_due_date.strftime('%b %d, %Y') }})
+            {% endif %}
+          </span>
+        </div>
+
+        <h1 class="h3 fw-bold mb-2">{{ commitment.title }}</h1>
+        {% if commitment.description %}
+          <p class="text-muted mb-2">{{ commitment.description }}</p>
+        {% endif %}
+        <div class="small mb-1"><strong>Expected Result:</strong> {{ commitment.success_criteria }}</div>
+        {% if commitment.minimum_effort %}
+          <div class="small mb-1"><strong>Minimum Acceptable Effort:</strong> {{ commitment.minimum_effort }}</div>
+        {% endif %}
+        <div class="small text-muted mt-2">
+          {% if commitment.identity %}
+            Identity: <a href="{{ url_for('identities.detail_view', identity_id=commitment.identity.id) }}" class="text-decoration-none">{{ commitment.identity.name }}</a>
+          {% endif %}
+          {% if commitment.habit %}
+            &middot; Habit: <a href="{{ url_for('habits.detail_view', habit_id=commitment.habit.id) }}" class="text-decoration-none">{{ commitment.habit.title }}</a>
+          {% endif %}
+          {% if commitment.task %}
+            &middot; Task: {{ commitment.task.title }}
+          {% endif %}
+          {% if commitment.goal %}
+            &middot; Goal: {{ commitment.goal.title }}
+          {% endif %}
+        </div>
+      </div>
+
+      {% if commitment.status == 'active' %}
+        <div class="d-flex flex-wrap gap-2 flex-shrink-0">
+          <a href="{{ url_for('commitments.edit_view', commitment_id=commitment.id) }}" class="btn btn-outline-secondary btn-sm">Edit</a>
+          <a href="{{ url_for('commitments.reschedule_view', commitment_id=commitment.id) }}" class="btn btn-outline-secondary btn-sm">Reschedule</a>
+          <form method="post" action="{{ url_for('commitments.mark_missed_view', commitment_id=commitment.id) }}" class="d-inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn btn-outline-secondary btn-sm">Missed &rarr; Recover</button>
+          </form>
+        </div>
+      {% elif commitment.status == 'missed' %}
+        <a href="{{ url_for('commitments.recover_view', commitment_id=commitment.id) }}" class="btn btn-primary btn-sm flex-shrink-0">
+          {{ "Review Recovery Plan" if commitment.recovery else "Start Recovery Protocol" }}
+        </a>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if commitment.status == 'active' %}
+    <div class="row g-4">
+      <div class="col-lg-6">
+        <div class="forge-card p-4 h-100">
+          <h2 class="h5 fw-semibold mb-1">Fulfill Commitment</h2>
+          <p class="text-muted small mb-3">
+            Record that you honored this promise (either full expected result or minimum acceptable effort).
+          </p>
+          <form method="post" action="{{ url_for('commitments.fulfill_view', commitment_id=commitment.id) }}" novalidate>
+            {{ fulfill_form.hidden_tag() }}
+            {{ render_field(fulfill_form.outcome_note) }}
+            {% if commitment.identity_id %}
+              {{ render_field(fulfill_form.add_to_evidence) }}
+            {% else %}
+              <div class="d-none">{{ fulfill_form.add_to_evidence() }}</div>
+            {% endif %}
+            {{ fulfill_form.submit(class="btn btn-success btn-sm") }}
+          </form>
+        </div>
+      </div>
+
+      <div class="col-lg-6 d-flex flex-column gap-4">
+        <div class="forge-card p-4">
+          <h2 class="h6 fw-semibold mb-1">Record a Legitimate Exception</h2>
+          <p class="text-muted small mb-3">
+            Illness, emergencies, or unavoidable disruptions are not failures and are excluded from consistency ratios.
+          </p>
+          <form method="post" action="{{ url_for('commitments.excuse_view', commitment_id=commitment.id) }}" novalidate>
+            {{ excuse_form.hidden_tag() }}
+            {{ render_field(excuse_form.obstacle_tag) }}
+            {{ render_field(excuse_form.reason) }}
+            {{ excuse_form.submit(class="btn btn-outline-secondary btn-sm") }}
+          </form>
+        </div>
+
+        <div class="forge-card p-4">
+          <h2 class="h6 fw-semibold mb-1">Cancel Intentionally</h2>
+          <p class="text-muted small mb-3">
+            If priorities genuinely changed, close this commitment cleanly without guilt.
+          </p>
+          <form method="post" action="{{ url_for('commitments.cancel_view', commitment_id=commitment.id) }}" novalidate>
+            {{ cancel_form.hidden_tag() }}
+            {{ render_field(cancel_form.reason) }}
+            {{ cancel_form.submit(class="btn btn-outline-secondary btn-sm") }}
+          </form>
+        </div>
+      </div>
+    </div>
+  {% else %}
+    <div class="row g-4">
+      <div class="col-lg-6">
+        <div class="forge-card p-4 h-100">
+          <h2 class="h5 fw-semibold mb-3">Resolution Record</h2>
+          <dl class="row small mb-0">
+            <dt class="col-sm-4 text-muted">Status</dt>
+            <dd class="col-sm-8">{{ commitment_status_labels.get(commitment.status, commitment.status) }}</dd>
+
+            {% if commitment.resolved_at %}
+              {% set local_res = to_local_datetime(commitment.resolved_at, current_user.timezone) %}
+              <dt class="col-sm-4 text-muted">Resolved</dt>
+              <dd class="col-sm-8">{{ local_res.strftime('%b %d, %Y at %H:%M') }}</dd>
+            {% endif %}
+
+            {% if commitment.obstacle_tag %}
+              <dt class="col-sm-4 text-muted">Obstacle</dt>
+              <dd class="col-sm-8">{{ obstacle_tag_labels.get(commitment.obstacle_tag, commitment.obstacle_tag) }}</dd>
+            {% endif %}
+
+            {% if commitment.outcome_note %}
+              <dt class="col-sm-4 text-muted">Outcome Note</dt>
+              <dd class="col-sm-8">{{ commitment.outcome_note }}</dd>
+            {% endif %}
+
+            {% if commitment.miss_reason %}
+              <dt class="col-sm-4 text-muted">What Happened</dt>
+              <dd class="col-sm-8 mb-0">{{ commitment.miss_reason }}</dd>
+            {% endif %}
+          </dl>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="forge-card p-4 h-100">
+          <h2 class="h5 fw-semibold mb-2">Recovery Protocol</h2>
+          {% if commitment.recovery %}
+            <dl class="row small mb-3">
+              <dt class="col-sm-4 text-muted">What Happened</dt>
+              <dd class="col-sm-8">{{ commitment.recovery.what_happened }}</dd>
+
+              <dt class="col-sm-4 text-muted">Obstacle</dt>
+              <dd class="col-sm-8">{{ obstacle_tag_labels.get(commitment.recovery.obstacle_tag, commitment.recovery.obstacle_tag) }}</dd>
+
+              <dt class="col-sm-4 text-muted">Scope Check</dt>
+              <dd class="col-sm-8">{{ "Original commitment was unrealistic" if commitment.recovery.was_unrealistic else "Scope was realistic" }}</dd>
+
+              <dt class="col-sm-4 text-muted">Suggestion</dt>
+              <dd class="col-sm-8">{{ commitment.recovery.suggested_adjustment }}</dd>
+
+              <dt class="col-sm-4 text-muted">Recovery Action</dt>
+              <dd class="col-sm-8">{{ commitment.recovery.recovery_action }}</dd>
+            </dl>
+
+            {% if commitment.recovery.adjusted_commitment %}
+              <div class="small mb-2">
+                Adjusted commitment:
+                <a href="{{ url_for('commitments.detail_view', commitment_id=commitment.recovery.adjusted_commitment.id) }}">
+                  {{ commitment.recovery.adjusted_commitment.title }}
+                </a>
+              </div>
+            {% endif %}
+
+            {% if commitment.recovery.recovery_completed %}
+              <span class="badge forge-state-badge forge-comm-fulfilled">Recovery Action Completed</span>
+            {% else %}
+              <form method="post" action="{{ url_for('commitments.complete_recovery_view', commitment_id=commitment.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn btn-primary btn-sm">Complete Recovery Action</button>
+              </form>
+            {% endif %}
+          {% elif commitment.status == 'missed' %}
+            <p class="text-muted small mb-3">
+              No punishment here—walk through the 5-step recovery protocol to learn from what happened and pick one calm next step.
+            </p>
+            <a href="{{ url_for('commitments.recover_view', commitment_id=commitment.id) }}" class="btn btn-primary btn-sm">
+              Start 5-Step Recovery
+            </a>
+          {% else %}
+            <p class="text-muted small mb-0">No recovery needed for this status.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  {% endif %}
+{% endblock %}

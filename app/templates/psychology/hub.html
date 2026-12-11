@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Psychological Development Engine — {{ app_name }}{% endblock %}
+{% block content %}
+  <div class="mb-4">
+    <span class="forge-pill mb-2">Modular Behavioral Support</span>
+    <h1 class="h3 fw-bold mb-1">Psychological Development Engine</h1>
+    <p class="text-muted mb-2">
+      Practical tools grounded in Identity-Based Motivation, Self-Efficacy, Self-Determination Theory, Implementation Intentions, Self-Regulation, and Metacognition.
+    </p>
+    <div class="alert alert-light border small text-muted mb-0">
+      <strong>Scope Notice:</strong> These modules are practical behavioral reflection and self-regulation tools—not clinical or psychological diagnostic instruments. They are designed to support autonomy and capability without guilt or streak anxiety.
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    {% for mod in modules %}
+      <div class="col-md-6 col-lg-4">
+        <div class="forge-card p-4 h-100 d-flex flex-column justify-content-between">
+          <div>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="small text-muted">{{ mod.framework }}</span>
+              <i class="bi {{ mod.icon }} text-primary"></i>
+            </div>
+            <h2 class="h5 fw-bold mb-2">{{ mod.title }}</h2>
+            <p class="text-muted small mb-3">{{ mod.description }}</p>
+          </div>
+          <div class="pt-3 border-top d-flex justify-content-between align-items-center">
+            <span class="small text-muted">{{ module_counts.get(mod.slug, '') }}</span>
+            <a href="{{ url_for(mod.endpoint) }}" class="btn btn-outline-primary btn-sm">Open</a>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <div class="forge-card p-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
+      <div>
+        <h2 class="h6 fw-semibold mb-0">Recent 14-Day Behavioral Momentum</h2>
+        <span class="small text-muted">
+          Comparing {{ comparison.current.start_date.strftime('%b %d') }}–{{ comparison.current.end_date.strftime('%b %d') }} vs. previous 14 days
+        </span>
+      </div>
+      <a href="{{ url_for('psychology.self_efficacy_view') }}" class="small text-decoration-none">Full Self-Efficacy View &rarr;</a>
+    </div>
+    <ul class="small text-muted mb-0 ps-3">
+      {% for obs in comparison.observations %}
+        <li>{{ obs }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% from "partials/_form_field.html" import render_field %}
+{% block title %}Recovery Protocol — {{ app_name }}{% endblock %}
+{% block content %}
+  <div class="row justify-content-center my-2">
+    <div class="col-lg-8">
+      <div class="mb-3">
+        <a href="{{ url_for('commitments.detail_view', commitment_id=commitment.id) }}" class="small text-decoration-none text-muted">
+          &larr; Back to {{ commitment.title }}
+        </a>
+      </div>
+
+      <div class="forge-card p-4">
+        <span class="forge-pill mb-2">5-Step Recovery Protocol</span>
+        <h1 class="h4 fw-bold mb-1">Recovering from: {{ commitment.title }}</h1>
+        <p class="text-muted small mb-4">
+          Missed promises are diagnostic information—never proof of character failure. Examine what happened, adjust realistically, and take one clear step forward.
+        </p>
+
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+
+          <div class="mb-3">
+            {{ render_field(form.what_happened) }}
+          </div>
+
+          <div class="mb-3">
+            {{ render_field(form.obstacle_tag) }}
+          </div>
+
+          <div class="border rounded p-3 mb-3 bg-light">
+            <div class="small fw-semibold mb-2">3. Reality &amp; Exception Check</div>
+            {{ render_field(form.was_unrealistic) }}
+            {{ render_field(form.is_legitimate_exception) }}
+          </div>
+
+          <div class="border rounded p-3 mb-3">
+            <div class="small fw-semibold mb-1">4. Suggested Commitment Adjustment</div>
+            <p
+              id="recovery-suggestion-preview"
+              class="small text-muted mb-3"
+              data-unrealistic-suggestion="{{ unrealistic_suggestion }}"
+              data-default-suggestion="{{ unrealistic_suggestion }}"
+              {% for slug, text in obstacle_suggestions.items() %}
+                data-suggestion_{{ slug }}="{{ text }}"
+              {% endfor %}
+            >{{ unrealistic_suggestion }}</p>
+
+            {{ render_field(form.create_adjusted_commitment) }}
+            <div class="d-none border-top pt-3 mt-2" data-adjusted-commitment-panel>
+              {{ render_field(form.adjusted_title) }}
+              <div class="row g-3">
+                <div class="col-md-5">{{ render_field(form.adjusted_due_date) }}</div>
+                <div class="col-md-7">{{ render_field(form.adjusted_minimum_effort) }}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            {{ render_field(form.recovery_action) }}
+            {{ render_field(form.create_recovery_task) }}
+          </div>
+
+          <div class="d-flex justify-content-end gap-2 mt-4">
+            <a href="{{ url_for('commitments.detail_view', commitment_id=commitment.id) }}" class="btn btn-outline-secondary">Cancel</a>
+            {{ form.submit(class="btn btn-primary") }}
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/commitments.js') }}"></script>
+{% endblock %}

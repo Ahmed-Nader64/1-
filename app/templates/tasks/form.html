@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "partials/_form_field.html" import render_field %}
+{% block title %}{{ "Edit Task" if mode == "edit" else "New Daily Task" }} — {{ app_name }}{% endblock %}
+{% block content %}
+  <div class="row justify-content-center my-2">
+    <div class="col-lg-7">
+      <div class="mb-3">
+        <a href="{{ url_for('tasks.list_view') }}" class="small text-decoration-none text-muted">&larr; Back to Tasks</a>
+      </div>
+
+      <div class="forge-card p-4">
+        <h1 class="h4 fw-bold mb-1">{{ "Edit Task" if mode == "edit" else "Create a Daily Task" }}</h1>
+        <p class="text-muted small mb-4">Keep daily tasks concrete, sized to finish, and linked to what matters.</p>
+
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+          {{ render_field(form.title) }}
+          {{ render_field(form.description) }}
+          <div class="row g-3">
+            <div class="col-md-4">{{ render_field(form.priority) }}</div>
+            <div class="col-md-4">{{ render_field(form.scheduled_date) }}</div>
+            <div class="col-md-4">{{ render_field(form.due_date) }}</div>
+          </div>
+          <div class="row g-3">
+            <div class="col-md-6">{{ render_field(form.identity_id) }}</div>
+            <div class="col-md-6">{{ render_field(form.goal_id) }}</div>
+          </div>
+          <div class="d-flex justify-content-end gap-2 mt-3">
+            <a href="{{ url_for('tasks.list_view') }}" class="btn btn-outline-secondary">Cancel</a>
+            {{ form.submit(class="btn btn-primary") }}
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+{% endblock %}

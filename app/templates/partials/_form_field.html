@@ -1,0 +1,23 @@
+{% macro render_field(field, help_text=None, extra_attrs={}) %}
+  <div class="mb-3">
+    {% if field.type == 'BooleanField' %}
+      <div class="form-check">
+        {{ field(class="form-check-input" + (" is-invalid" if field.errors else ""), **extra_attrs) }}
+        {{ field.label(class="form-check-label") }}
+        {% for error in field.errors %}
+          <div class="invalid-feedback d-block">{{ error }}</div>
+        {% endfor %}
+      </div>
+    {% else %}
+      {{ field.label(class="form-label fw-medium") }}
+      {% set css_class = "form-select" if field.type in ("SelectField", "SelectMultipleField") else "form-control" %}
+      {{ field(class=css_class + (" is-invalid" if field.errors else ""), **extra_attrs) }}
+      {% if help_text %}
+        <div class="form-text">{{ help_text }}</div>
+      {% endif %}
+      {% for error in field.errors %}
+        <div class="invalid-feedback">{{ error }}</div>
+      {% endfor %}
+    {% endif %}
+  </div>
+{% endmacro %}

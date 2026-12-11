@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% from "partials/_form_field.html" import render_field %}
+{% block title %}Habit Stacking — {{ app_name }}{% endblock %}
+{% block content %}
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+      <h1 class="h3 fw-bold mb-1">Habit Stacking</h1>
+      <p class="text-muted mb-0">
+        Use an established behavior as the automatic cue for the next one: <em>After [Current Habit], I will [Next Habit].</em>
+      </p>
+    </div>
+    <a href="{{ url_for('habits.list_view') }}" class="btn btn-outline-secondary btn-sm">&larr; Back to Habits</a>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <div class="forge-card p-4">
+        <h2 class="h5 fw-semibold mb-1">Connect Two Habits</h2>
+        <p class="text-muted small mb-3">
+          Circular loops are automatically prevented so every stack flows in one clear direction.
+        </p>
+
+        {% if habits|length >= 2 %}
+          <form method="post" action="{{ url_for('habits.add_stack_view') }}" novalidate>
+            {{ form.hidden_tag() }}
+            {{ render_field(form.anchor_habit_id) }}
+            {{ render_field(form.stacked_habit_id) }}
+            {{ render_field(form.transition_cue) }}
+            {{ form.submit(class="btn btn-primary btn-sm") }}
+          </form>
+        {% else %}
+          <p class="text-muted small mb-0">
+            Create at least two habits first so you can stack one after another.
+            <a href="{{ url_for('habits.create_view') }}">Create a habit &rarr;</a>
+          </p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="col-lg-7 d-flex flex-column gap-4">
+      <div class="forge-card p-4">
+        <h2 class="h5 fw-semibold mb-3">Your Habit Chains</h2>
+        {% if chains %}
+          <div class="d-grid gap-3">
+            {% for chain in chains %}
+              <div class="border rounded p-3 bg-light">
+                <div class="forge-stack-chain">
+                  {% for node in chain %}
+                    {% if not loop.first %}
+                      <span class="forge-stack-arrow" aria-hidden="true">&rarr;</span>
+                    {% endif %}
+                    <div class="forge-stack-node">
+                      <a href="{{ url_for('habits.detail_view', habit_id=node.habit.id) }}" class="fw-semibold small text-decoration-none">
+                        {{ node.habit.title }}
+                      </a>
+                      {% if node.transition_cue %}
+                        <div class="small text-muted">{{ node.transition_cue }}</div>
+                      {% endif %}
+                    </div>
+                  {% endfor %}
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-muted small mb-0">
+            No habit chains connected yet. Example: <em>Read 10 pages &rarr; Study programming &rarr; Practice English</em>.
+          </p>
+        {% endif %}
+      </div>
+
+      {% if stacks %}
+        <div class="forge-card p-4">
+          <h2 class="h6 fw-semibold mb-3">Individual Stack Links ({{ stacks|length }})</h2>
+          <div class="d-grid gap-2">
+            {% for edge in stacks %}
+              <div class="border-bottom pb-2 d-flex justify-content-between align-items-center gap-2">
+                <div class="small">
+                  <strong>{{ edge.anchor_habit.title }}</strong>
+                  &rarr;
+                  <strong>{{ edge.stacked_habit.title }}</strong>
+                  {% if edge.transition_cue %}
+                    <span class="text-muted">({{ edge.transition_cue }})</span>
+                  {% endif %}
+                </div>
+                <form method="post" action="{{ url_for('habits.remove_stack_view', stack_id=edge.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button type="submit" class="btn btn-outline-secondary btn-sm">Disconnect</button>
+                </form>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

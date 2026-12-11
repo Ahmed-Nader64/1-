@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Daily Tasks — {{ app_name }}{% endblock %}
+{% block content %}
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+      <h1 class="h3 fw-bold mb-1">Daily Tasks</h1>
+      <p class="text-muted mb-0">
+        Concrete next actions connected to your identities and goals. Reschedule incomplete work consciously.
+      </p>
+    </div>
+    <a href="{{ url_for('tasks.create_view') }}" class="btn btn-primary">
+      <i class="bi bi-plus-lg me-1"></i>New Task
+    </a>
+  </div>
+
+  <div class="forge-card p-3 mb-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+      <ul class="nav nav-pills">
+        {% for tab, label in [('today', 'Today'), ('overdue', 'Overdue'), ('upcoming', 'Upcoming'), ('completed', 'Completed'), ('all', 'All')] %}
+          <li class="nav-item">
+            <a class="nav-link {% if view == tab %}active{% endif %}" href="{{ url_for('tasks.list_view', view=tab, priority=selected_priority) }}">
+              {{ label }}
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+
+      <form method="get" action="{{ url_for('tasks.list_view') }}" class="d-flex align-items-center gap-2">
+        <input type="hidden" name="view" value="{{ view }}" />
+        <select name="priority" class="form-select form-select-sm w-auto" aria-label="Filter by priority">
+          <option value="">All priorities</option>
+          <option value="high" {% if selected_priority == 'high' %}selected{% endif %}>High</option>
+          <option value="medium" {% if selected_priority == 'medium' %}selected{% endif %}>Medium</option>
+          <option value="low" {% if selected_priority == 'low' %}selected{% endif %}>Low</option>
+        </select>
+        <button type="submit" class="btn btn-outline-secondary btn-sm">Filter</button>
+      </form>
+    </div>
+  </div>
+
+  {% if tasks %}
+    <div class="forge-card p-3">
+      <div class="d-grid gap-3">
+        {% for task in tasks %}
+          <div class="border-bottom pb-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+            <div class="d-flex align-items-start gap-3">
+              <form method="post" action="{{ url_for('tasks.toggle_view', task_id=task.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn btn-outline-secondary btn-sm">
+                  {% if task.is_completed %}
+                    <i class="bi bi-check2 text-success"></i> Done
+                  {% else %}
+                    Complete
+                  {% endif %}
+                </button>
+              </form>
+
+              <div>
+                <div class="fw-semibold {% if task.is_completed %}text-decoration-line-through text-muted{% endif %}">
+                  {{ task.title }}
+                </div>
+                {% if task.description %}
+                  <div class="small text-muted">{{ task.description }}</div>
+                {% endif %}
+                <div class="small text-muted mt-1">
+                  <span class="badge text-bg-light border fw-normal">{{ task_priority_labels.get(task.priority, task.priority) }}</span>
+                  &middot; Scheduled: {{ task.scheduled_date.strftime('%b %d, %Y') }}
+                  {% if task.due_date %} &middot; Deadline: {{ task.due_date.strftime('%b %d, %Y') }}{% endif %}
+                  {% if task.rescheduled_count %} &middot; Rescheduled {{ task.rescheduled_count }}x{% endif %}
+                  {% if task.identity %} &middot; Identity: {{ task.identity.name }}{% endif %}
+                  {% if task.goal %} &middot; Goal: {{ task.goal.title }}{% endif %}
+                </div>
+              </div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 align-items-center flex-shrink-0">
+              {% if not task.is_completed %}
+                <form method="post" action="{{ url_for('tasks.reschedule_view', task_id=task.id) }}" class="d-flex gap-1 align-items-center">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <input type="date" name="scheduled_date" value="{{ tomorrow.isoformat() }}" class="form-control form-control-sm w-auto" aria-label="New date for {{ task.title }}" />
+                  <button type="submit" class="btn btn-outline-primary btn-sm">Reschedule</button>
+                </form>
+              {% endif %}
+              <a href="{{ url_for('tasks.edit_view', task_id=task.id) }}" class="btn btn-outline-secondary btn-sm">Edit</a>
+              <form method="post" action="{{ url_for('tasks.delete_view', task_id=task.id) }}" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn btn-outline-secondary btn-sm">Delete</button>
+              </form>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% else %}
+    <div class="forge-card p-5 text-center">
+      <h2 class="h5 fw-semibold mb-2">No tasks in this view</h2>
+      <p class="text-muted small mb-3">Create concrete daily tasks aligned with your goals and identities.</p>
+      <a href="{{ url_for('tasks.create_view') }}" class="btn btn-primary btn-sm">Add First Task</a>
+    </div>
+  {% endif %}
+{% endblock %}

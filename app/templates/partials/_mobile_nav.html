@@ -1,0 +1,100 @@
+<!-- Mobile Header (<768px) -->
+<header class="forge-mobile-header">
+  <a class="forge-brand" href="{{ url_for('main.index') }}">
+    <span class="forge-brand-mark" aria-hidden="true"></span>
+    <span>FORGE</span>
+  </a>
+  <div class="d-flex align-items-center gap-2">
+    <button
+      type="button"
+      class="btn btn-sm btn-outline-secondary"
+      data-open-palette
+      aria-label="Open command palette"
+    >
+      <i class="bi bi-search"></i>
+    </button>
+    <button
+      type="button"
+      class="btn btn-sm btn-outline-secondary"
+      data-theme-toggle
+      aria-label="Toggle theme"
+    >
+      <i class="bi bi-moon" data-theme-icon></i>
+    </button>
+  </div>
+</header>
+
+<!-- Mobile Bottom Tab Bar (<768px) -->
+<nav class="forge-mobile-tabbar" aria-label="Mobile navigation">
+  <a
+    href="{{ url_for('main.index') }}"
+    class="forge-mobile-tab {% if request.endpoint in ('main.index', 'main.today_view', 'main.today_for_date') %}is-active{% endif %}"
+  >
+    <i class="bi bi-sun fs-6" aria-hidden="true"></i>
+    <span>Today</span>
+  </a>
+  <a
+    href="{{ url_for('habits.list_view') }}"
+    class="forge-mobile-tab {% if request.blueprint == 'habits' %}is-active{% endif %}"
+  >
+    <i class="bi bi-check2-circle fs-6" aria-hidden="true"></i>
+    <span>Habits</span>
+  </a>
+  <a
+    href="{{ url_for('focus.index_view') }}"
+    class="forge-mobile-tab {% if request.blueprint == 'focus' %}is-active{% endif %}"
+  >
+    <i class="bi bi-stopwatch fs-6" aria-hidden="true"></i>
+    <span>Focus</span>
+  </a>
+  <a
+    href="{{ url_for('goals.list_view') }}"
+    class="forge-mobile-tab {% if request.blueprint == 'goals' %}is-active{% endif %}"
+  >
+    <i class="bi bi-flag fs-6" aria-hidden="true"></i>
+    <span>Goals</span>
+  </a>
+  <button
+    type="button"
+    class="forge-mobile-tab"
+    data-mobile-more-toggle
+    aria-label="More sections"
+  >
+    <i class="bi bi-three-dots fs-6" aria-hidden="true"></i>
+    <span>More</span>
+  </button>
+</nav>
+
+<!-- Mobile "More" Drawer Sheet -->
+<div
+  id="forge-mobile-sheet"
+  class="forge-sheet-backdrop d-none"
+  role="dialog"
+  aria-modal="true"
+  aria-label="All sections"
+>
+  <div class="forge-mobile-sheet">
+    <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+      <span class="fw-semibold">{{ current_user.display_name }}</span>
+      <button type="button" class="btn btn-sm btn-outline-secondary" data-mobile-sheet-close>Close</button>
+    </div>
+
+    <div class="row g-2 mb-3 small">
+      <div class="col-6"><a class="d-block p-2 border rounded text-decoration-none" href="{{ url_for('tasks.list_view') }}"><i class="bi bi-list-task me-1"></i>Tasks</a></div>
+      <div class="col-6"><a class="d-block p-2 border rounded text-decoration-none" href="{{ url_for('identities.list_view') }}"><i class="bi bi-person-badge me-1"></i>Identities</a></div>
+      <div class="col-6"><a class="d-block p-2 border rounded text-decoration-none" href="{{ url_for('commitments.list_view') }}"><i class="bi bi-shield-check me-1"></i>Commitments</a></div>
+      <div class="col-6"><a class="d-block p-2 border rounded text-decoration-none" href="{{ url_for('commitments.self_trust_view') }}"><i class="bi bi-graph-up-arrow me-1"></i>Self-Trust</a></div>
+      <div class="col-6"><a class="d-block p-2 border rounded text-decoration-none" href="{{ url_for('psychology.hub_view') }}"><i class="bi bi-journal-richtext me-1"></i>Growth Hub</a></div>
+      <div class="col-6"><a class="d-block p-2 border rounded text-decoration-none" href="{{ url_for('analytics.overview_view') }}"><i class="bi bi-bar-chart me-1"></i>Analytics</a></div>
+      <div class="col-6"><a class="d-block p-2 border rounded text-decoration-none" href="{{ url_for('reviews.index_view') }}"><i class="bi bi-journal-check me-1"></i>Weekly Reviews</a></div>
+      <div class="col-6"><a class="d-block p-2 border rounded text-decoration-none" href="{{ url_for('reviews.coach_view') }}"><i class="bi bi-chat-left-text me-1"></i>Reflective Coach</a></div>
+      <div class="col-6"><a class="d-block p-2 border rounded text-decoration-none" href="{{ url_for('knowledge.list_view') }}"><i class="bi bi-journal-bookmark me-1"></i>Knowledge</a></div>
+      <div class="col-6"><a class="d-block p-2 border rounded text-decoration-none" href="{{ url_for('auth.settings') }}"><i class="bi bi-sliders me-1"></i>Preferences</a></div>
+    </div>
+
+    <form method="post" action="{{ url_for('auth.logout') }}" data-no-loading="true">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <button type="submit" class="btn btn-outline-secondary btn-sm w-100">Sign Out</button>
+    </form>
+  </div>
+</div>

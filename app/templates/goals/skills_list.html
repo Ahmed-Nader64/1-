@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% from "partials/_form_field.html" import render_field %}
+
+{% block title %}Skills & Evidence Assessments — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <div class="mb-1">
+      <a href="{{ url_for('goals.list_view') }}" class="text-decoration-none small text-muted">
+        &larr; Back to Goals &amp; Milestones
+      </a>
+    </div>
+    <h1 class="h3 fw-bold mb-1">Skills &amp; Evidence Assessments</h1>
+    <p class="text-muted mb-0">
+      Every skill starts at <strong>Not Yet Assessed</strong>. Proficiency changes strictly through manual, evidence-backed evaluations—never automatically from logged activity volume.
+    </p>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Skills List -->
+  <div class="col-lg-7">
+    {% if skills %}
+      <div class="d-grid gap-3">
+        {% for skill in skills %}
+          <div class="forge-card p-4">
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-start gap-2 mb-2">
+              <div>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                  <span class="badge text-bg-light border">{{ category_labels.get(skill.category, skill.category) }}</span>
+                  <span class="badge {% if skill.current_level == 'not_assessed' %}bg-secondary-subtle text-secondary border{% else %}bg-primary-subtle text-primary border border-primary-subtle{% endif %}">
+                    {{ skill_level_labels.get(skill.current_level, skill.current_level) }}
+                  </span>
+                </div>
+                <h2 class="h5 fw-bold mb-1">
+                  <a href="{{ url_for('goals.skill_detail_view', skill_id=skill.id) }}" class="text-decoration-none text-dark">
+                    {{ skill.name }}
+                  </a>
+                </h2>
+              </div>
+              <a href="{{ url_for('goals.skill_detail_view', skill_id=skill.id) }}" class="btn btn-outline-primary btn-sm flex-shrink-0">
+                View &amp; Assess
+              </a>
+            </div>
+
+            {% if skill.description %}
+              <p class="small text-secondary mb-2">{{ skill.description }}</p>
+            {% endif %}
+
+            <div class="d-flex flex-wrap gap-3 small text-muted">
+              {% if skill.identity %}
+                <span>Identity: {{ skill.identity.name }}</span>
+              {% endif %}
+              <span>{{ skill.goals|length }} connected goal(s)</span>
+              <span>{{ skill.assessments|length }} evidence assessment(s)</span>
+              {% if skill.last_assessed_at %}
+                <span>Last assessed: {{ skill.last_assessed_at.strftime('%b %d, %Y') }}</span>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="forge-card p-5 text-center text-muted">
+        <i class="bi bi-award fs-1 d-block mb-2"></i>
+        <p class="mb-0">No skills registered yet. Use the form to create a skill and begin tracking evidence-based growth.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Create New Skill Form -->
+  <div class="col-lg-5">
+    <div class="forge-card p-4">
+      <h2 class="h5 fw-semibold mb-1">Register a Skill</h2>
+      <p class="text-muted small mb-3">
+        New skills begin at <strong>Not Yet Assessed</strong> until you submit verifiable evidence of capability.
+      </p>
+      <form method="post" action="{{ url_for('goals.skills_list_view') }}">
+        {{ form.hidden_tag() }}
+        {{ render_field(form.name) }}
+        {{ render_field(form.category) }}
+        {{ render_field(form.identity_id) }}
+        {{ render_field(form.goal_id) }}
+        {{ render_field(form.description) }}
+        <button type="submit" class="btn btn-primary w-100">
+          <i class="bi bi-plus-lg me-1"></i>Create Skill
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

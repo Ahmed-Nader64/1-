@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% from "partials/_form_field.html" import render_field %}
+{% block title %}Reschedule {{ habit.title }} — {{ app_name }}{% endblock %}
+{% block content %}
+  <div class="row justify-content-center my-2 g-4">
+    <div class="col-lg-7">
+      <div class="mb-3">
+        <a href="{{ url_for('habits.detail_view', habit_id=habit.id) }}" class="small text-decoration-none text-muted">
+          &larr; Back to {{ habit.title }}
+        </a>
+      </div>
+
+      <div class="forge-card p-4">
+        <h1 class="h4 fw-bold mb-1">Reschedule Habit</h1>
+        <p class="text-muted small mb-4">
+          Set a new cadence starting from the effective date. Past schedule periods and completion logs stay intact.
+        </p>
+
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+          <div class="row g-3">
+            <div class="col-md-6">{{ render_field(form.schedule_type) }}</div>
+            <div class="col-md-6">{{ render_field(form.effective_from) }}</div>
+          </div>
+
+          <div class="mb-3 d-none" data-schedule-panel="specific_weekdays">
+            <label class="form-label fw-medium">Select Weekdays</label>
+            {{ form.weekdays(class="forge-weekday-list") }}
+          </div>
+          <div class="mb-3 d-none" data-schedule-panel="times_per_week">
+            {{ render_field(form.times_per_week) }}
+          </div>
+          <div class="mb-3 d-none" data-schedule-panel="interval_days">
+            {{ render_field(form.interval_days) }}
+          </div>
+
+          <div class="row g-3 align-items-center">
+            <div class="col-md-4">{{ render_field(form.preferred_time) }}</div>
+            <div class="col-md-4">{{ render_field(form.reminder_enabled) }}</div>
+            <div class="col-md-4 d-none" data-reminder-panel>{{ render_field(form.reminder_time) }}</div>
+          </div>
+
+          {{ render_field(form.change_note) }}
+
+          <div class="d-flex justify-content-end gap-2 mt-3">
+            <a href="{{ url_for('habits.detail_view', habit_id=habit.id) }}" class="btn btn-outline-secondary">Cancel</a>
+            {{ form.submit(class="btn btn-primary") }}
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="forge-card p-4">
+        <h2 class="h6 fw-semibold mb-3">Schedule Timeline</h2>
+        {% if habit.schedules %}
+          <ul class="list-unstyled small mb-0 d-grid gap-2">
+            {% for sched in habit.schedules %}
+              <li class="border-bottom pb-2">
+                <div class="fw-semibold">{{ sched.summary }}</div>
+                <div class="text-muted">
+                  From {{ sched.effective_from.strftime('%b %d, %Y') }}
+                  {% if sched.effective_to %}
+                    to {{ sched.effective_to.strftime('%b %d, %Y') }}
+                  {% else %}
+                    (Current)
+                  {% endif %}
+                </div>
+                {% if sched.change_note %}
+                  <div class="text-muted">{{ sched.change_note }}</div>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/habits.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+{% from "partials/_form_field.html" import render_field %}
+
+{% block title %}Weekly Review ({{ review.week_start_date.strftime("%b %d") }}) — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <a href="{{ url_for('reviews.index_view') }}" class="text-decoration-none small">&larr; Back to Weekly Reviews</a>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('reviews.coach_view') }}" class="btn btn-outline-primary btn-sm">
+      <i class="bi bi-chat-left-text me-1"></i>Ask Coach About This Week
+    </a>
+    <form method="post" action="{{ url_for('reviews.delete_view', review_id=review.id) }}" class="d-inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <button type="submit" class="btn btn-outline-danger btn-sm">
+        <i class="bi bi-trash me-1"></i>Delete Report
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- Header & Transparency Banner -->
+<div class="card shadow-sm mb-4">
+  <div class="card-body">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+      <div>
+        <h1 class="h3 mb-1">
+          Weekly Review: {{ review.week_start_date.strftime("%b %d") }} – {{ review.week_end_date.strftime("%b %d, %Y") }}
+        </h1>
+        <p class="text-muted small mb-0">
+          This report reflects strictly on the behavioral scopes you authorized. Tentative hypotheses are labeled separately from verified records.
+        </p>
+      </div>
+      <div>
+        {% if review.status == 'reviewed' %}
+          <span class="badge bg-success-subtle text-success border border-success-subtle">Reviewed</span>
+        {% else %}
+          <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Awaiting Your Reflection</span>
+        {% endif %}
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-1 mt-2">
+      <span class="small text-muted me-1">Authorized scopes:</span>
+      {% for sc in review.authorized_scopes %}
+        <span class="badge bg-light text-dark border">{{ ai_data_scope_labels.get(sc, sc) }}</span>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <!-- 1. Weekly Achievements -->
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0">1. Weekly Achievements</h2>
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Observed</span>
+      </div>
+      <div class="card-body">
+        <ul class="mb-0 small">
+          {% for item in report.get('weekly_achievements', []) %}
+            <li class="mb-1">{{ item }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <!-- 2. Behavioral Consistency -->
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0">2. Behavioral Consistency</h2>
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Observed</span>
+      </div>
+      <div class="card-body">
+        {% set bc = report.get('behavioral_consistency', {}) %}
+        {% set inds = bc.get('indicators', {}) %}
+        {% if inds %}
+          <div class="row g-2 mb-3">
+            {% for label_key in inds %}
+              <div class="col-sm-6">
+                <div class="border rounded p-2 bg-light small">
+                  <div class="text-muted">{{ label_key }}</div>
+                  <div class="fw-semibold">{{ inds[label_key] }}</div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+        <ul class="mb-0 small">
+          {% for obs in bc.get('observations', []) %}
+            <li class="mb-1">{{ obs }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <!-- 3. Important Improvements -->
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0">3. Important Improvements</h2>
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Observed</span>
+      </div>
+      <div class="card-body">
+        <ul class="mb-0 small">
+          {% for item in report.get('important_improvements', []) %}
+            <li class="mb-1">{{ item }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <!-- 4. Recurring Obstacles -->
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0">4. Recurring Obstacles</h2>
+        <span class="badge bg-light text-dark border">Observations + Hypotheses</span>
+      </div>
+      <div class="card-body small">
+        {% set ro = report.get('recurring_obstacles', {}) %}
+        <div class="fw-semibold text-primary mb-1">Observed from Records</div>
+        <ul class="mb-3">
+          {% for obs in ro.get('observations', []) %}
+            <li class="mb-1">{{ obs }}</li>
+          {% endfor %}
+        </ul>
+        <div class="fw-semibold text-warning-emphasis mb-1">Tentative Hypotheses to Test</div>
+        <ul class="mb-0 text-secondary">
+          {% for hyp in ro.get('hypotheses', []) %}
+            <li class="mb-1">{{ hyp }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <!-- 5. Missed Commitments -->
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0">5. Missed Commitments</h2>
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Observed</span>
+      </div>
+      <div class="card-body">
+        <ul class="mb-0 small">
+          {% for item in report.get('missed_commitments', []) %}
+            <li class="mb-1">{{ item }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <!-- 6. Possible Behavioral Patterns -->
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0">6. Possible Behavioral Patterns</h2>
+        <span class="badge bg-light text-dark border">Observations + Hypotheses</span>
+      </div>
+      <div class="card-body small">
+        {% set bp = report.get('behavioral_patterns', {}) %}
+        <div class="fw-semibold text-primary mb-1">Observed Signals</div>
+        <ul class="mb-3">
+          {% for obs in bp.get('observations', []) %}
+            <li class="mb-1">{{ obs }}</li>
+          {% endfor %}
+        </ul>
+        <div class="fw-semibold text-warning-emphasis mb-1">Tentative Hypotheses (Not Diagnoses)</div>
+        <ul class="mb-0 text-secondary">
+          {% for hyp in bp.get('hypotheses', []) %}
+            <li class="mb-1">{{ hyp }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. Recommendations for Next Week -->
+  <div class="col-12">
+    <div class="card shadow-sm">
+      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0">7. Realistic Recommendations for Next Week</h2>
+        <span class="badge bg-success-subtle text-success border border-success-subtle">Optional Experiments</span>
+      </div>
+      <div class="card-body">
+        {% set nwr = report.get('next_week_recommendations', {}) %}
+        <ul class="small mb-3">
+          {% for rec in nwr.get('recommendations', []) %}
+            <li class="mb-1">{{ rec }}</li>
+          {% endfor %}
+        </ul>
+        {% if nwr.get('reflective_prompt') %}
+          <div class="border-start border-3 border-primary ps-3 small text-muted">
+            <strong>Reflective check-in:</strong> {{ nwr.get('reflective_prompt') }}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- User Reflection & Review Sign-Off -->
+<div class="card shadow-sm mt-4">
+  <div class="card-header bg-white py-3">
+    <h2 class="h6 mb-0">Your Review &amp; Decision</h2>
+  </div>
+  <div class="card-body">
+    <form method="post" action="{{ url_for('reviews.mark_reviewed_view', review_id=review.id) }}">
+      {{ note_form.hidden_tag() }}
+      {{ render_field(note_form.user_reflection_note) }}
+      <button type="submit" class="btn btn-success btn-sm">
+        <i class="bi bi-check2-circle me-1"></i>Mark Reviewed &amp; Save Note
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- Evidence Snapshot Audit -->
+<div class="card shadow-sm mt-4">
+  <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+    <span class="fw-semibold small">Authorized Evidence Snapshot (PII-Free Audit)</span>
+    <button
+      class="btn btn-outline-secondary btn-sm"
+      type="button"
+      data-bs-toggle="collapse"
+      data-bs-target="#snapshotAuditCollapse"
+    >
+      Toggle Snapshot JSON
+    </button>
+  </div>
+  <div id="snapshotAuditCollapse" class="collapse">
+    <div class="card-body bg-light">
+      <pre class="small mb-0">{{ snapshot | tojson(indent=2) }}</pre>
+    </div>
+  </div>
+</div>
+{% endblock %}

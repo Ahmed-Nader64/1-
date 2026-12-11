@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% block title %}Self-Trust Analytics — {{ app_name }}{% endblock %}
+{% block content %}
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+      <h1 class="h3 fw-bold mb-1">Behavioral Consistency &amp; Self-Trust Evidence</h1>
+      <p class="text-muted mb-0">
+        Track concrete promise follow-through over time so you can calibrate scope and recognize real progress.
+      </p>
+    </div>
+
+    <div class="btn-group btn-group-sm" role="group" aria-label="Period selector">
+      {% for p in periods %}
+        <a
+          href="{{ url_for('commitments.self_trust_view', period=p) }}"
+          class="btn btn-outline-secondary {% if analytics.period == p %}active{% endif %}"
+        >
+          {{ commitment_period_labels.get(p, p) }}
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Primary Behavioral Consistency Card -->
+  <div class="forge-card p-4 mb-4">
+    <div class="row g-4 align-items-center">
+      <div class="col-md-4 text-md-center border-end-md">
+        <div class="small text-muted mb-1">
+          Behavioral Consistency ({{ commitment_period_labels.get(analytics.period, analytics.period) }})
+        </div>
+        <div class="display-5 fw-bold mb-1">
+          {% if analytics.consistency_pct is not none %}
+            {{ analytics.consistency_pct }}%
+          {% else %}
+            —
+          {% endif %}
+        </div>
+        <div class="small text-muted">
+          {{ analytics.fulfilled_count }} fulfilled / {{ analytics.eligible_count }} eligible due
+        </div>
+      </div>
+
+      <div class="col-md-8">
+        <h2 class="h6 fw-semibold mb-2">How This Indicator Is Calculated</h2>
+        <p class="small mb-2">{{ analytics.formula_explanation }}</p>
+        <div class="alert alert-light border small text-muted mb-0">
+          <strong>Important context:</strong> This ratio is a practical behavioral consistency indicator based on your logged promises—it is <em>not</em> a scientifically validated psychological measurement of self-trust or a judgment of personal worth. Cancelled promises and legitimate exceptions are intentionally excluded from failure counts.
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-2 text-center mt-3 pt-3 border-top">
+      <div class="col-4 col-md-2">
+        <div class="border rounded p-2 bg-light">
+          <div class="small text-muted">Created</div>
+          <div class="fw-bold">{{ analytics.created_in_period }}</div>
+        </div>
+      </div>
+      <div class="col-4 col-md-2">
+        <div class="border rounded p-2 bg-light">
+          <div class="small text-muted">Fulfilled</div>
+          <div class="fw-bold">{{ analytics.fulfilled_count }}</div>
+        </div>
+      </div>
+      <div class="col-4 col-md-2">
+        <div class="border rounded p-2 bg-light">
+          <div class="small text-muted">Missed</div>
+          <div class="fw-bold">{{ analytics.missed_count }}</div>
+        </div>
+      </div>
+      <div class="col-4 col-md-2">
+        <div class="border rounded p-2 bg-light">
+          <div class="small text-muted">Rescheduled</div>
+          <div class="fw-bold">{{ analytics.rescheduled_count }}</div>
+        </div>
+      </div>
+      <div class="col-4 col-md-2">
+        <div class="border rounded p-2 bg-light">
+          <div class="small text-muted">Exceptions</div>
+          <div class="fw-bold">{{ analytics.excused_count }}</div>
+        </div>
+      </div>
+      <div class="col-4 col-md-2">
+        <div class="border rounded p-2 bg-light">
+          <div class="small text-muted">Cancelled</div>
+          <div class="fw-bold">{{ analytics.cancelled_count }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {% if analytics.overdue_open_items %}
+    <div class="forge-card border-warning p-3 mb-4">
+      <div class="small fw-semibold mb-2">
+        Commitments Past Their Due Date ({{ analytics.overdue_open_items|length }}) — Review Without Guilt
+      </div>
+      <div class="d-grid gap-2">
+        {% for item in analytics.overdue_open_items %}
+          <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 border-top pt-2">
+            <div class="small">
+              <a href="{{ url_for('commitments.detail_view', commitment_id=item.id) }}" class="fw-medium text-decoration-none">
+                {{ item.title }}
+              </a>
+              <span class="text-muted"> (due {{ item.due_date.strftime('%b %d, %Y') }})</span>
+            </div>
+            <div class="d-flex gap-2">
+              <a href="{{ url_for('commitments.reschedule_view', commitment_id=item.id) }}" class="btn btn-outline-secondary btn-sm">Reschedule</a>
+              <a href="{{ url_for('commitments.recover_view', commitment_id=item.id) }}" class="btn btn-outline-primary btn-sm">Recover</a>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+
+  <div class="row g-4">
+    <!-- Historical Evidence of Fulfilled Commitments -->
+    <div class="col-lg-7">
+      <div class="forge-card p-4 h-100">
+        <h2 class="h5 fw-semibold mb-1">Historical Evidence of Fulfilled Commitments</h2>
+        <p class="text-muted small mb-3">
+          A factual record of promises you kept—concrete proof of improving reliability over time.
+        </p>
+
+        {% if analytics.fulfilled_history %}
+          <div class="d-grid gap-3">
+            {% for item in analytics.fulfilled_history %}
+              <div class="border-bottom pb-2">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                  <a href="{{ url_for('commitments.detail_view', commitment_id=item.id) }}" class="fw-semibold small text-decoration-none text-dark">
+                    {{ item.title }}
+                  </a>
+                  <span class="small text-muted">
+                    {{ (item.resolved_at.date() if item.resolved_at else item.due_date).strftime('%b %d, %Y') }}
+                  </span>
+                </div>
+                <div class="small text-muted">
+                  Result: {{ item.success_criteria }}
+                  {% if item.identity %} &middot; {{ item.identity.name }}{% endif %}
+                </div>
+                {% if item.outcome_note %}
+                  <div class="small text-muted mt-1">{{ item.outcome_note }}</div>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-muted small mb-0">
+            No fulfilled commitments recorded yet. Start with one small promise this week.
+          </p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Obstacles, Monthly Trend & Completed Recoveries -->
+    <div class="col-lg-5 d-flex flex-column gap-4">
+      <div class="forge-card p-4">
+        <h2 class="h6 fw-semibold mb-2">Monthly Fulfilled Commitments</h2>
+        {% if analytics.monthly_progression %}
+          <ul class="list-unstyled small mb-0 d-grid gap-2">
+            {% for row in analytics.monthly_progression %}
+              <li class="d-flex justify-content-between border-bottom pb-1">
+                <span>{{ row.month }}</span>
+                <strong>{{ row.count }} fulfilled</strong>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="text-muted small mb-0">Monthly counts will appear after your first fulfilled commitment.</p>
+        {% endif %}
+      </div>
+
+      <div class="forge-card p-4">
+        <h2 class="h6 fw-semibold mb-2">Common Obstacles Behind Missed Promises</h2>
+        {% if analytics.obstacle_breakdown %}
+          <ul class="list-unstyled small mb-0 d-grid gap-2">
+            {% for obs in analytics.obstacle_breakdown %}
+              <li class="d-flex justify-content-between border-bottom pb-1">
+                <span>{{ obs.label }}</span>
+                <span class="text-muted">{{ obs.count }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="text-muted small mb-0">No obstacle patterns logged in this period.</p>
+        {% endif %}
+      </div>
+
+      <div class="forge-card p-4">
+        <h2 class="h6 fw-semibold mb-2">Completed Recovery Actions</h2>
+        {% if analytics.completed_recoveries %}
+          <ul class="list-unstyled small mb-0 d-grid gap-2">
+            {% for rec in analytics.completed_recoveries[:5] %}
+              <li class="border-bottom pb-2">
+                <div class="fw-medium">{{ rec.recovery_action }}</div>
+                <div class="text-muted">After: {{ rec.commitment.title }}</div>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="text-muted small mb-0">Completed recovery steps will be highlighted here.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+{% endblock %}

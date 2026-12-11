@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "partials/_form_field.html" import render_field %}
+{% block title %}Adjust Target: {{ habit.title }} — {{ app_name }}{% endblock %}
+{% block content %}
+  <div class="row justify-content-center my-2 g-4">
+    <div class="col-lg-7">
+      <div class="mb-3">
+        <a href="{{ url_for('habits.detail_view', habit_id=habit.id) }}" class="small text-decoration-none text-muted">
+          &larr; Back to {{ habit.title }}
+        </a>
+      </div>
+
+      <div class="forge-card p-4">
+        <h1 class="h4 fw-bold mb-1">Adjust Habit Target</h1>
+        <p class="text-muted small mb-4">
+          Scale up gradually or shrink scope when life gets busy. Historical logs preserve the target you originally aimed for.
+        </p>
+
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+          <div class="row g-3">
+            <div class="col-md-6">{{ render_field(form.target_value) }}</div>
+            <div class="col-md-6">{{ render_field(form.target_unit) }}</div>
+          </div>
+          {{ render_field(form.minimum_version) }}
+          {{ render_field(form.difficulty) }}
+          {{ render_field(form.change_reason) }}
+
+          <div class="d-flex justify-content-end gap-2 mt-3">
+            <a href="{{ url_for('habits.detail_view', habit_id=habit.id) }}" class="btn btn-outline-secondary">Cancel</a>
+            {{ form.submit(class="btn btn-primary") }}
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="forge-card p-4">
+        <h2 class="h6 fw-semibold mb-3">Past Target Revisions</h2>
+        {% if habit.revisions %}
+          <ul class="list-unstyled small mb-0 d-grid gap-2">
+            {% for rev in habit.revisions %}
+              <li class="border-bottom pb-2">
+                <div class="fw-semibold">{{ habit_revision_labels.get(rev.revision_type, rev.revision_type) }}</div>
+                <div class="text-muted">{{ rev.effective_date.strftime('%b %d, %Y') }}</div>
+                <div class="text-muted">
+                  {% if rev.target_value is not none %}Target: {{ "%g"|format(rev.target_value) }} {{ rev.target_unit or '' }} &middot; {% endif %}
+                  2-min: {{ rev.minimum_version }}
+                </div>
+                {% if rev.change_reason %}
+                  <div class="text-muted">{{ rev.change_reason }}</div>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+{% endblock %}

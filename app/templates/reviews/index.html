@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% from "partials/_form_field.html" import render_field %}
+
+{% block title %}Weekly Reviews — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h3 mb-1">Weekly Reviews</h1>
+    <p class="text-muted mb-0">
+      Reflective synthesis grounded strictly in your authorized behavioral records — never invented metrics or commands.
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('reviews.coach_view') }}" class="btn btn-primary btn-sm">
+      <i class="bi bi-chat-left-text me-1"></i>Ask Reflective Coach
+    </a>
+    <a href="{{ url_for('analytics.overview_view') }}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-bar-chart-line me-1"></i>Analytics
+    </a>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Generate New Weekly Review -->
+  <div class="col-lg-5">
+    <div class="card shadow-sm">
+      <div class="card-header bg-white py-3">
+        <h2 class="h5 mb-1">Generate Weekly Review</h2>
+        <p class="text-muted small mb-0">
+          Choose which behavioral categories FORGE may inspect for the selected week. Email and account identity are never included.
+        </p>
+      </div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('reviews.generate_view') }}">
+          {{ form.hidden_tag() }}
+          {{ render_field(form.week_start_date, help_text="Reviews analyze the 7-day window starting on this date against the prior 7 days.") }}
+
+          <div class="mb-3">
+            <label class="form-label fw-medium">Authorized Behavioral Scopes</label>
+            <div class="border rounded p-3 bg-light">
+              {% for subfield in form.authorized_scopes %}
+                <div class="form-check mb-1">
+                  {{ subfield(class="form-check-input") }}
+                  {{ subfield.label(class="form-check-label small") }}
+                </div>
+              {% endfor %}
+            </div>
+            {% for error in form.authorized_scopes.errors %}
+              <div class="text-danger small mt-1">{{ error }}</div>
+            {% endfor %}
+          </div>
+
+          <div class="mb-3">
+            <div class="form-check">
+              {{ form.consent_confirmed(class="form-check-input" + (" is-invalid" if form.consent_confirmed.errors else "")) }}
+              {{ form.consent_confirmed.label(class="form-check-label small") }}
+            </div>
+            {% for error in form.consent_confirmed.errors %}
+              <div class="text-danger small mt-1">{{ error }}</div>
+            {% endfor %}
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100">
+            <i class="bi bi-journal-check me-1"></i>Generate Grounded Weekly Review
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Saved Weekly Reviews History -->
+  <div class="col-lg-7">
+    <div class="card shadow-sm">
+      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h2 class="h5 mb-0">Saved Review Reports</h2>
+        <span class="text-muted small">{{ reviews|length }} report(s)</span>
+      </div>
+      <div class="card-body p-0">
+        {% if reviews %}
+          <div class="list-group list-group-flush">
+            {% for rev in reviews %}
+              <div class="list-group-item py-3">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                  <div>
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                      <a href="{{ url_for('reviews.detail_view', review_id=rev.id) }}" class="fw-semibold text-decoration-none">
+                        Week of {{ rev.week_start_date.strftime("%b %d") }} – {{ rev.week_end_date.strftime("%b %d, %Y") }}
+                      </a>
+                      {% if rev.status == 'reviewed' %}
+                        <span class="badge bg-success-subtle text-success border border-success-subtle">Reviewed</span>
+                      {% else %}
+                        <span class="badge bg-light text-dark border">Generated</span>
+                      {% endif %}
+                    </div>
+                    <div class="d-flex flex-wrap gap-1 mb-1">
+                      {% for sc in rev.authorized_scopes %}
+                        <span class="badge bg-light text-secondary border small">{{ ai_data_scope_labels.get(sc, sc) }}</span>
+                      {% endfor %}
+                    </div>
+                    <div class="text-muted small">
+                      Created {{ rev.created_at.strftime("%b %d, %Y") }} ·
+                      {% if rev.provider_mode == 'external_ai' %}External AI + Grounded Snapshot{% else %}Grounded Local Synthesis{% endif %}
+                    </div>
+                  </div>
+                  <div class="d-flex gap-2">
+                    <a href="{{ url_for('reviews.detail_view', review_id=rev.id) }}" class="btn btn-outline-primary btn-sm">
+                      Open
+                    </a>
+                    <form method="post" action="{{ url_for('reviews.delete_view', review_id=rev.id) }}" class="d-inline">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                      <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="p-4 text-center text-muted">
+            No weekly reviews generated yet. Authorize your desired data scopes on the left to build your first reflective report.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

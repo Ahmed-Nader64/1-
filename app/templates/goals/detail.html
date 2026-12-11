@@ -1,0 +1,443 @@
+{% extends "base.html" %}
+{% from "partials/_form_field.html" import render_field %}
+
+{% block title %}{{ goal.title }} — Goals — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <a href="{{ url_for('goals.list_view') }}" class="text-decoration-none small text-muted">
+    &larr; Back to Goals &amp; Milestones
+  </a>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('goals.skills_list_view', goal_id=goal.id) }}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-award me-1"></i>Skills Registry
+    </a>
+    <a href="{{ url_for('goals.edit_view', goal_id=goal.id) }}" class="btn btn-outline-primary btn-sm">
+      <i class="bi bi-pencil me-1"></i>Edit Goal
+    </a>
+    <form method="post" action="{{ url_for('goals.delete_view', goal_id=goal.id) }}" class="d-inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <button type="submit" class="btn btn-outline-danger btn-sm">
+        <i class="bi bi-trash me-1"></i>Delete Goal
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- Goal Overview Header -->
+<div class="forge-card {% if goal.identity %}forge-identity-card forge-accent-{{ color_slug_for_hex(goal.identity.color_hex) }}{% endif %} p-4 mb-4">
+  <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-start gap-3">
+    <div class="flex-grow-1">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        {% if goal.horizon == 'short_term' %}
+          <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">{{ goal_horizon_short_labels.get(goal.horizon, goal.horizon) }}</span>
+        {% elif goal.horizon == 'medium_term' %}
+          <span class="badge bg-primary-subtle text-primary border border-primary-subtle">{{ goal_horizon_short_labels.get(goal.horizon, goal.horizon) }}</span>
+        {% else %}
+          <span class="badge bg-dark-subtle text-dark border border-dark-subtle">{{ goal_horizon_short_labels.get(goal.horizon, goal.horizon) }}</span>
+        {% endif %}
+        <span class="small text-muted">{{ goal_horizon_labels.get(goal.horizon, goal.horizon) }}</span>
+        <span class="badge text-bg-light border">{{ category_labels.get(goal.category, goal.category) }}</span>
+        <span class="badge text-bg-light border">{{ goal_priority_labels.get(goal.priority, goal.priority) }} Priority</span>
+        <span class="badge {% if goal.status == 'completed' %}bg-success-subtle text-success border border-success-subtle{% elif goal.status == 'paused' %}bg-warning-subtle text-warning-emphasis border border-warning-subtle{% elif goal.status == 'abandoned' %}bg-secondary-subtle text-secondary border{% else %}bg-light text-dark border{% endif %}">
+          {{ goal_status_labels.get(goal.status, goal.status) }}
+        </span>
+      </div>
+
+      <h1 class="h3 fw-bold mb-2">{{ goal.title }}</h1>
+
+      <div class="d-flex flex-wrap gap-3 small text-muted mb-3">
+        {% if goal.identity %}
+          <span>
+            <i class="bi bi-person-badge me-1"></i>Identity:
+            <a href="{{ url_for('identities.detail_view', identity_id=goal.identity.id) }}" class="text-decoration-none">{{ goal.identity.name }}</a>
+          </span>
+        {% endif %}
+        {% if goal.start_date %}
+          <span><i class="bi bi-calendar-check me-1"></i>Start: {{ goal.start_date.strftime('%b %d, %Y') }}</span>
+        {% endif %}
+        {% if goal.target_date %}
+          <span><i class="bi bi-calendar-event me-1"></i>Target: {{ goal.target_date.strftime('%b %d, %Y') }}</span>
+        {% endif %}
+      </div>
+
+      {% if goal.description %}
+        <p class="mb-2 text-secondary" style="white-space: pre-line;">{{ goal.description }}</p>
+      {% endif %}
+      {% if goal.why_it_matters %}
+        <p class="small mb-2"><strong>Why it matters:</strong> {{ goal.why_it_matters }}</p>
+      {% endif %}
+      {% if goal.outcome_list %}
+        <div class="mt-2">
+          <div class="small fw-semibold text-muted text-uppercase mb-1">Measurable Outcomes</div>
+          <ul class="small mb-0 ps-3">
+            {% for outcome in goal.outcome_list %}
+              <li>{{ outcome }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="flex-shrink-0">
+      <form method="post" action="{{ url_for('goals.status_view', goal_id=goal.id) }}" class="d-flex align-items-center gap-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <label for="goal-status-select" class="small text-muted mb-0">Status:</label>
+        <select id="goal-status-select" name="status" class="form-select form-select-sm w-auto">
+          {% for st in goal_statuses %}
+            <option value="{{ st }}" {% if goal.status == st %}selected{% endif %}>{{ goal_status_labels.get(st, st) }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-outline-secondary btn-sm">Update</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Actual Milestone Progress Bar -->
+  <div class="mt-4 pt-3 border-top">
+    {% if milestone_stats.total > 0 %}
+      <div class="d-flex justify-content-between align-items-center mb-1">
+        <span class="fw-semibold small">Actual Milestone Progress</span>
+        <span class="fw-bold small text-success">{{ milestone_stats.completed }} of {{ milestone_stats.total }} milestones completed ({{ milestone_stats.progress_pct }}%)</span>
+      </div>
+      <div class="progress" role="progressbar" aria-label="Milestone progress" aria-valuenow="{{ milestone_stats.progress_pct }}" aria-valuemin="0" aria-valuemax="100" style="height: 0.65rem;">
+        <div class="progress-bar bg-success" style="width: {{ milestone_stats.progress_pct }}%;"></div>
+      </div>
+    {% else %}
+      <div class="alert alert-light border small mb-0">
+        <i class="bi bi-flag me-1"></i>
+        No milestones defined yet. Add concrete milestones below to measure actual progress toward this goal.
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Left Column: Ordered Milestones + Connected Skills (Manual Proficiency) -->
+  <div class="col-lg-7 d-flex flex-column gap-4">
+    <!-- Ordered Milestones Workspace -->
+    <div class="forge-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h2 class="h5 fw-semibold mb-0">Ordered Milestones</h2>
+          <p class="text-muted small mb-0">Complete milestones with optional concrete evidence notes to advance real goal progress.</p>
+        </div>
+        <span class="badge text-bg-light border">{{ milestone_stats.completed }} / {{ milestone_stats.total }}</span>
+      </div>
+
+      {% if goal.milestones %}
+        <div class="d-grid gap-3 mb-4">
+          {% for m in goal.milestones %}
+            <div class="border rounded p-3 {% if m.is_completed %}bg-success-subtle border-success-subtle{% else %}bg-white{% endif %}">
+              <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-start gap-2">
+                <div>
+                  <div class="d-flex flex-wrap align-items-center gap-2">
+                    <span class="badge text-bg-secondary">#{{ loop.index }}</span>
+                    <span class="fw-semibold {% if m.is_completed %}text-decoration-line-through text-muted{% endif %}">
+                      {{ m.title }}
+                    </span>
+                    {% if m.is_completed %}
+                      <span class="badge bg-success-subtle text-success border border-success-subtle">Completed</span>
+                    {% else %}
+                      <span class="badge text-bg-light border">Pending</span>
+                    {% endif %}
+                  </div>
+
+                  {% if m.target_date %}
+                    <div class="small text-muted mt-1">
+                      <i class="bi bi-calendar me-1"></i>Target: {{ m.target_date.strftime('%b %d, %Y') }}
+                    </div>
+                  {% endif %}
+                  {% if m.description %}
+                    <div class="small text-secondary mt-1">{{ m.description }}</div>
+                  {% endif %}
+                  {% if m.evidence_note %}
+                    <div class="small text-success-emphasis mt-1">
+                      <i class="bi bi-patch-check me-1"></i><strong>Evidence:</strong> {{ m.evidence_note }}
+                    </div>
+                  {% endif %}
+                </div>
+
+                <!-- Reorder & Delete Controls -->
+                <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                  <form method="post" action="{{ url_for('goals.reorder_milestone_view', goal_id=goal.id, milestone_id=m.id) }}" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <input type="hidden" name="direction" value="up" />
+                    <button type="submit" class="btn btn-outline-secondary btn-sm" title="Move milestone up" {% if loop.first %}disabled{% endif %}>
+                      <i class="bi bi-arrow-up"></i>
+                      <span class="visually-hidden">Move Up</span>
+                    </button>
+                  </form>
+                  <form method="post" action="{{ url_for('goals.reorder_milestone_view', goal_id=goal.id, milestone_id=m.id) }}" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <input type="hidden" name="direction" value="down" />
+                    <button type="submit" class="btn btn-outline-secondary btn-sm" title="Move milestone down" {% if loop.last %}disabled{% endif %}>
+                      <i class="bi bi-arrow-down"></i>
+                      <span class="visually-hidden">Move Down</span>
+                    </button>
+                  </form>
+                  <form method="post" action="{{ url_for('goals.delete_milestone_view', goal_id=goal.id, milestone_id=m.id) }}" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <button type="submit" class="btn btn-outline-danger btn-sm" title="Delete milestone">
+                      <i class="bi bi-trash"></i>
+                      <span class="visually-hidden">Delete</span>
+                    </button>
+                  </form>
+                </div>
+              </div>
+
+              <!-- Toggle Completion with Optional Evidence Note -->
+              <form method="post" action="{{ url_for('goals.toggle_milestone_view', goal_id=goal.id, milestone_id=m.id) }}" class="mt-2 pt-2 border-top d-flex flex-column flex-sm-row gap-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <input
+                  type="text"
+                  name="evidence_note"
+                  value="{{ m.evidence_note or '' }}"
+                  class="form-control form-control-sm"
+                  placeholder="Optional evidence note (e.g., deployed repo link or deliverable)"
+                  aria-label="Evidence note for {{ m.title }}"
+                />
+                <button type="submit" class="btn btn-sm {% if m.is_completed %}btn-outline-secondary{% else %}btn-success{% endif %} flex-shrink-0">
+                  {% if m.is_completed %}
+                    Mark Incomplete
+                  {% else %}
+                    Complete Milestone
+                  {% endif %}
+                </button>
+              </form>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-muted small mb-4">No milestones added yet. Add your first ordered step below.</p>
+      {% endif %}
+
+      <!-- Add Milestone Form -->
+      <div class="border-top pt-3">
+        <h3 class="h6 fw-semibold mb-3">Add Milestone</h3>
+        <form method="post" action="{{ url_for('goals.add_milestone_view', goal_id=goal.id) }}">
+          {{ milestone_form.hidden_tag() }}
+          <div class="row">
+            <div class="col-md-8">{{ render_field(milestone_form.title) }}</div>
+            <div class="col-md-4">{{ render_field(milestone_form.target_date) }}</div>
+          </div>
+          {{ render_field(milestone_form.description) }}
+          <button type="submit" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-lg me-1"></i>Add Milestone
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Connection 3: Skills & Manual Evidence-Based Proficiency -->
+    <div class="forge-card p-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <h2 class="h5 fw-semibold mb-0">Connected Skills &amp; Proficiency</h2>
+        <a href="{{ url_for('goals.skills_list_view', goal_id=goal.id) }}" class="btn btn-outline-primary btn-sm">
+          <i class="bi bi-plus-lg me-1"></i>Register New Skill
+        </a>
+      </div>
+      <div class="alert alert-light border small mb-3">
+        <i class="bi bi-shield-check me-1 text-primary"></i>
+        <strong>Evidence-Based Assessment Only:</strong> Supporting practice activity (focus minutes, habits, tasks, learning records) builds momentum, but never automatically raises a skill's proficiency level. Open a skill to submit a manual evidence-backed assessment.
+      </div>
+
+      {% if goal.skills %}
+        <div class="d-grid gap-2 mb-3">
+          {% for skill in goal.skills %}
+            <div class="border rounded p-3 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
+              <div>
+                <div class="fw-semibold">
+                  <a href="{{ url_for('goals.skill_detail_view', skill_id=skill.id) }}" class="text-decoration-none">
+                    {{ skill.name }}
+                  </a>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+                  <span class="badge {% if skill.current_level == 'not_assessed' %}bg-secondary-subtle text-secondary border{% else %}bg-primary-subtle text-primary border border-primary-subtle{% endif %}">
+                    {{ skill_level_labels.get(skill.current_level, skill.current_level) }}
+                  </span>
+                  <span class="small text-muted">{{ skill.assessments|length }} assessment(s)</span>
+                </div>
+              </div>
+              <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                <a href="{{ url_for('goals.skill_detail_view', skill_id=skill.id) }}" class="btn btn-primary btn-sm">
+                  Assess with Evidence
+                </a>
+                <form method="post" action="{{ url_for('goals.unlink_skill_view', goal_id=goal.id, skill_id=skill.id) }}" class="d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button type="submit" class="btn btn-outline-secondary btn-sm">Unlink</button>
+                </form>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-muted small mb-3">No skills connected to this goal yet.</p>
+      {% endif %}
+
+      {% if available_skills %}
+        <form method="post" action="{{ url_for('goals.link_skill_view', goal_id=goal.id) }}" class="d-flex gap-2 align-items-center">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <select name="skill_id" class="form-select form-select-sm" aria-label="Connect existing skill">
+            <option value="">Connect an existing skill...</option>
+            {% for sk in available_skills %}
+              <option value="{{ sk.id }}">{{ sk.name }} ({{ skill_level_labels.get(sk.current_level, sk.current_level) }})</option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="btn btn-outline-primary btn-sm flex-shrink-0">Connect Skill</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Right Column: Supporting Practice Activity (Habits, Tasks, Focus Sessions, Learning Records) -->
+  <div class="col-lg-5 d-flex flex-column gap-4">
+    <div class="alert alert-light border small mb-0">
+      <i class="bi bi-activity me-1"></i>
+      <strong>Supporting Practice &amp; Execution:</strong> Habits, tasks, focus sessions, and learning records below track your daily effort toward this goal.
+    </div>
+
+    <!-- Connection 1: Habits -->
+    <div class="forge-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h5 fw-semibold mb-0">Connected Habits</h2>
+        <span class="badge text-bg-light border">{{ goal.habits|length }}</span>
+      </div>
+      <p class="text-muted small mb-3">Recurring behaviors that reinforce this goal.</p>
+
+      {% if goal.habits %}
+        <div class="d-grid gap-2 mb-3">
+          {% for habit in goal.habits %}
+            <div class="border rounded p-2 d-flex justify-content-between align-items-center gap-2">
+              <div>
+                <a href="{{ url_for('habits.detail_view', habit_id=habit.id) }}" class="fw-semibold small text-decoration-none">
+                  {{ habit.title }}
+                </a>
+                <div class="text-muted small">
+                  {{ habit_status_labels.get(habit.status, habit.status) }} &middot; {{ habit.schedule_summary }}
+                </div>
+              </div>
+              <form method="post" action="{{ url_for('goals.unlink_habit_view', goal_id=goal.id, habit_id=habit.id) }}" class="d-inline flex-shrink-0">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn btn-outline-secondary btn-sm">Unlink</button>
+              </form>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-muted small mb-3">No habits connected yet.</p>
+      {% endif %}
+
+      {% if available_habits %}
+        <form method="post" action="{{ url_for('goals.link_habit_view', goal_id=goal.id) }}" class="d-flex gap-2 align-items-center">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <select name="habit_id" class="form-select form-select-sm" aria-label="Connect existing habit">
+            <option value="">Connect an existing habit...</option>
+            {% for h in available_habits %}
+              <option value="{{ h.id }}">{{ h.title }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="btn btn-outline-primary btn-sm flex-shrink-0">Connect Habit</button>
+        </form>
+      {% else %}
+        <a href="{{ url_for('habits.create_view') }}" class="small text-decoration-none">+ Design a new habit</a>
+      {% endif %}
+    </div>
+
+    <!-- Connection 2: Tasks -->
+    <div class="forge-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h5 fw-semibold mb-0">Connected Tasks</h2>
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge text-bg-light border">{{ tasks|length }}</span>
+          <a href="{{ url_for('tasks.create_view') }}" class="small text-decoration-none">+ New Task</a>
+        </div>
+      </div>
+
+      {% if tasks %}
+        <div class="d-grid gap-2">
+          {% for task in tasks %}
+            <div class="border rounded p-2 d-flex justify-content-between align-items-start gap-2 small">
+              <div>
+                <div class="fw-medium {% if task.is_completed %}text-decoration-line-through text-muted{% endif %}">
+                  {{ task.title }}
+                </div>
+                <div class="text-muted">
+                  {{ task.scheduled_date.strftime('%b %d, %Y') }} &middot; {{ task_priority_labels.get(task.priority, task.priority) }}
+                </div>
+              </div>
+              <span class="badge {% if task.status == 'completed' %}bg-success-subtle text-success border border-success-subtle{% else %}text-bg-light border{% endif %}">
+                {{ task_status_labels.get(task.status, task.status) }}
+              </span>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-muted small mb-0">No daily tasks linked to this goal yet.</p>
+      {% endif %}
+    </div>
+
+    <!-- Connection 4: Focus Sessions & Work Minutes -->
+    <div class="forge-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h5 fw-semibold mb-0">Focus Sessions &amp; Work Minutes</h2>
+        <a href="{{ url_for('focus.index_view') }}" class="small text-decoration-none">Open Focus Timer</a>
+      </div>
+      <div class="d-flex gap-3 mb-3 small">
+        <div><strong class="fs-5 text-primary">{{ work_focus_minutes }}m</strong> <span class="text-muted">work minutes</span></div>
+        <div class="border-start ps-3"><strong class="fs-5">{{ focus_sessions|length }}</strong> <span class="text-muted">sessions</span></div>
+      </div>
+
+      {% if focus_sessions %}
+        <div class="d-grid gap-2">
+          {% for session in focus_sessions[:10] %}
+            <div class="border rounded p-2 small">
+              <div class="d-flex justify-content-between align-items-center">
+                <span class="fw-medium">{{ focus_session_type_labels.get(session.session_type, session.session_type) }}</span>
+                <span class="badge bg-success-subtle text-success border border-success-subtle">{{ session.actual_minutes }}m</span>
+              </div>
+              <div class="text-muted">
+                {{ session.session_date.strftime('%b %d, %Y') }} &middot; {{ session.status|capitalize }}
+              </div>
+              {% if session.intention_note %}
+                <div class="text-secondary mt-1">{{ session.intention_note }}</div>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-muted small mb-0">No completed focus sessions linked to this goal yet.</p>
+      {% endif %}
+    </div>
+
+    <!-- Connection 5: Learning Records -->
+    <div class="forge-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h5 fw-semibold mb-0">Learning Records</h2>
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge text-bg-light border">{{ learning_records|length }}</span>
+          <a href="{{ url_for('knowledge.create_view', goal_id=goal.id) }}" class="small text-decoration-none">+ Capture</a>
+        </div>
+      </div>
+
+      {% if learning_records %}
+        <div class="d-grid gap-2">
+          {% for rec in learning_records %}
+            <div class="border rounded p-2 small">
+              <div class="d-flex justify-content-between align-items-center gap-2">
+                <a href="{{ url_for('knowledge.detail_view', record_id=rec.id) }}" class="fw-semibold text-decoration-none">
+                  {{ rec.topic }}
+                </a>
+                <span class="text-muted">{{ rec.completion_date.strftime('%b %d, %Y') }}</span>
+              </div>
+              <div class="text-muted">{{ rec.subject }}{% if rec.learning_source %} &middot; {{ rec.learning_source }}{% endif %}</div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-muted small mb-0">No learning records linked to this goal yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

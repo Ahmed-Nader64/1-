@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "partials/_form_field.html" import render_field %}
+{% block title %}{{ "Edit Commitment" if mode == "edit" else "New Personal Commitment" }} — {{ app_name }}{% endblock %}
+{% block content %}
+  <div class="row justify-content-center my-2">
+    <div class="col-lg-8">
+      <div class="mb-3">
+        <a href="{{ url_for('commitments.detail_view', commitment_id=commitment.id) if mode == 'edit' else url_for('commitments.list_view') }}" class="small text-decoration-none text-muted">
+          &larr; Back
+        </a>
+      </div>
+
+      <div class="forge-card p-4">
+        <h1 class="h4 fw-bold mb-1">
+          {{ "Revise Commitment" if mode == "edit" else "Make a Realistic Commitment" }}
+        </h1>
+        <p class="text-muted small mb-4">
+          Self-trust grows from keeping small, clearly defined promises—not over-committing.
+        </p>
+
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+          {{ render_field(form.title) }}
+          {{ render_field(form.description) }}
+          {{ render_field(form.success_criteria, help_text="How will you know objectively that this commitment is fulfilled?") }}
+          {{ render_field(form.minimum_effort, help_text="What is the minimum acceptable effort if energy or time is tight?") }}
+
+          <div class="row g-3">
+            <div class="col-md-6">{{ render_field(form.frequency) }}</div>
+            <div class="col-md-6">{{ render_field(form.due_date) }}</div>
+          </div>
+
+          <h2 class="h6 fw-semibold border-bottom pb-2 mt-3 mb-3">Align With Your System (Optional)</h2>
+          <div class="row g-3">
+            <div class="col-md-6">{{ render_field(form.identity_id) }}</div>
+            <div class="col-md-6">{{ render_field(form.habit_id) }}</div>
+            <div class="col-md-6">{{ render_field(form.task_id) }}</div>
+            <div class="col-md-6">{{ render_field(form.goal_id) }}</div>
+          </div>
+
+          <div class="d-flex justify-content-end gap-2 mt-3">
+            <a href="{{ url_for('commitments.detail_view', commitment_id=commitment.id) if mode == 'edit' else url_for('commitments.list_view') }}" class="btn btn-outline-secondary">
+              Cancel
+            </a>
+            {{ form.submit(class="btn btn-primary") }}
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+{% endblock %}

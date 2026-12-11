@@ -1,0 +1,755 @@
+{% extends "base.html" %}
+{% block title %}Today — FORGE{% endblock %}
+
+{% block content %}
+  {% macro render_habit_row(item, is_bonus=false) %}
+    {% set h = item.habit %}
+    {% set log = item.log %}
+    {% set st = item.state %}
+    {% set strip = habit_strips.get(h.id, []) %}
+    {% set circle_cls = "" %}
+    {% if st == "completed" %}
+      {% set circle_cls = "is-done" %}
+    {% elif st == "minimum_version" %}
+      {% set circle_cls = "is-minimum" %}
+    {% elif st == "partially_completed" %}
+      {% set circle_cls = "is-partial" %}
+    {% elif st == "skipped_intentionally" %}
+      {% set circle_cls = "is-skipped" %}
+    {% elif st == "missed" %}
+      {% set circle_cls = "is-missed" %}
+    {% endif %}
+
+    <article class="forge-check-row" data-habit-row="{{ h.id }}">
+      <div class="forge-check-main">
+        <div class="forge-check-left">
+          <button
+            type="button"
+            class="forge-check-circle {{ circle_cls }}"
+            data-habit-quick-action
+            data-habit-toggle="true"
+            data-habit-id="{{ h.id }}"
+            data-log-date="{{ target_date.isoformat() }}"
+            data-status="completed"
+            aria-label="Toggle {{ h.title }} completion"
+            title="Mark completed"
+          >
+            {% if st in ("completed", "minimum_version") %}
+              <i class="bi bi-check2" aria-hidden="true"></i>
+            {% elif st == "partially_completed" %}
+              <i class="bi bi-dash" aria-hidden="true"></i>
+            {% endif %}
+          </button>
+
+          <div class="min-w-0 flex-grow-1">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <span class="forge-row-title">{{ h.title }}</span>
+              <span class="badge forge-state-badge forge-state-{{ st }}" data-habit-badge="{{ h.id }}">
+                {{ item.state_label }}
+              </span>
+              {% if is_bonus %}
+                <span class="forge-row-meta">Unscheduled</span>
+              {% endif %}
+            </div>
+
+            <div class="forge-row-meta d-flex flex-wrap align-items-center gap-2 mt-1">
+              <span>{{ item.schedule_summary }}</span>
+              {% if h.cue %}
+                <span>· Cue: {{ h.cue }}</span>
+              {% endif %}
+              {% if h.identity %}
+                <span>· {{ h.identity.name }}</span>
+              {% endif %}
+              <span data-habit-meta="{{ h.id }}">
+                {% if log and log.achieved_value is not none %}
+                  · Logged: {{ log.achieved_value }}{% if item.effective_target_unit %} {{ item.effective_target_unit }}{% endif %}
+                {% endif %}
+                {% if item.completed_at_local %}
+                  · Updated at {{ item.completed_at_local.strftime('%H:%M') }}
+                {% endif %}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2 flex-shrink-0">
+          {% if h.habit_type in ('duration', 'quantity', 'frequency') %}
+            {% set cur_val = log.achieved_value if (log and log.achieved_value is not none) else 0 %}
+            {% set step_val = 5 if (h.habit_type == 'duration' and (item.effective_target_value or 0) >= 10) else 1 %}
+            <div
+              class="forge-stepper-ctrl"
+              data-habit-stepper="{{ h.id }}"
+              data-habit-id="{{ h.id }}"
+              data-log-date="{{ target_date.isoformat() }}"
+              data-current-val="{{ cur_val }}"
+              data-target-val="{{ item.effective_target_value if item.effective_target_value is not none else '' }}"
+              data-step="{{ step_val }}"
+              data-unit="{{ item.effective_target_unit or '' }}"
+            >
+              <button
+                type="button"
+                class="forge-stepper-btn"
+                data-stepper-delta="-1"
+                aria-label="Decrease {{ h.title }} progress"
+              >
+                &minus;
+              </button>
+              <span class="forge-stepper-val" data-habit-val="{{ h.id }}">
+                {{ cur_val | int if cur_val == (cur_val | int) else cur_val }}{% if item.effective_target_value %}/{{ item.effective_target_value | int if item.effective_target_value == (item.effective_target_value | int) else item.effective_target_value }}{% endif %}{% if item.effective_target_unit %} {{ item.effective_target_unit }}{% endif %}
+              </span>
+              <button
+                type="button"
+                class="forge-stepper-btn"
+                data-stepper-delta="1"
+                aria-label="Increase {{ h.title }} progress"
+              >
+                +
+              </button>
+            </div>
+          {% endif %}
+
+          {% if h.minimum_version %}
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-secondary py-0 px-2"
+              data-habit-quick-action
+              data-habit-id="{{ h.id }}"
+              data-log-date="{{ target_date.isoformat() }}"
+              data-status="minimum_version"
+              title="{{ h.minimum_version }}"
+            >
+              2-Min
+            </button>
+          {% endif %}
+
+          {% if strip %}
+            <div class="forge-strip d-none d-sm-inline-flex" data-habit-strip="{{ h.id }}" aria-label="14-day habit consistency">
+              {% for slot in strip %}
+                <span
+                  class="forge-strip-bar {% if slot.heat == -1 %}heat-none{% else %}heat-{{ slot.heat }}{% endif %}"
+                  title="{{ slot.label }}"
+                ></span>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          <button
+            type="button"
+            class="btn btn-sm btn-link text-decoration-none p-1"
+            data-expand-toggle="habit-detail-{{ h.id }}"
+            aria-expanded="false"
+            aria-controls="habit-detail-{{ h.id }}"
+            title="Details &amp; notes"
+          >
+            <i class="bi bi-chevron-down" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+
+      <div id="habit-detail-{{ h.id }}" class="forge-expand-panel" hidden>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div class="small text-body-secondary">
+            {% if h.minimum_version %}
+              <strong>2-Min Version:</strong> {{ h.minimum_version }}
+            {% endif %}
+            {% if h.target_display %}
+              {% if h.minimum_version %} · {% endif %}
+              <strong>Target:</strong> {{ h.target_display }}
+            {% endif %}
+          </div>
+          <div class="d-flex gap-3 small">
+            <a href="{{ url_for('focus.index_view', habit_id=h.id) }}" class="text-decoration-none">
+              <i class="bi bi-stopwatch me-1"></i>Focus on this
+            </a>
+            <a href="{{ url_for('habits.detail_view', habit_id=h.id) }}" class="text-decoration-none">
+              View history
+            </a>
+          </div>
+        </div>
+
+        <form
+          class="row g-2 align-items-end"
+          data-habit-detail-form
+          data-habit-id="{{ h.id }}"
+          data-log-date="{{ target_date.isoformat() }}"
+        >
+          <div class="col-6 col-md-3">
+            <label class="form-label small mb-1" for="status-{{ h.id }}">State</label>
+            <select id="status-{{ h.id }}" name="status" class="form-select form-select-sm">
+              {% for choice in log_status_choices %}
+                <option value="{{ choice.value }}" {% if (log and log.status == choice.value) or (not log and choice.value == 'completed') %}selected{% endif %}>
+                  {{ choice.label.split('—')[0].strip() }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="form-label small mb-1" for="val-{{ h.id }}">Actual</label>
+            <input
+              id="val-{{ h.id }}"
+              name="achieved_value"
+              type="number"
+              step="any"
+              min="0"
+              class="form-control form-control-sm"
+              value="{{ log.achieved_value if (log and log.achieved_value is not none) else '' }}"
+              placeholder="{{ item.effective_target_value or '' }}"
+            />
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="form-label small mb-1" for="diff-{{ h.id }}">Difficulty</label>
+            <select id="diff-{{ h.id }}" name="experienced_difficulty" class="form-select form-select-sm">
+              <option value="">—</option>
+              {% for choice in difficulty_choices %}
+                <option value="{{ choice.value }}" {% if log and log.experienced_difficulty == choice.value %}selected{% endif %}>
+                  {{ choice.label }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="form-label small mb-1" for="obs-{{ h.id }}">Obstacle</label>
+            <select id="obs-{{ h.id }}" name="obstacle_tag" class="form-select form-select-sm">
+              {% for choice in obstacle_choices %}
+                <option value="{{ choice.value }}" {% if log and log.obstacle_tag == choice.value %}selected{% endif %}>
+                  {{ choice.label }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-12 col-md-2 d-grid">
+            <button type="submit" class="btn btn-sm btn-dark">Save log</button>
+          </div>
+          <div class="col-12 col-md-9">
+            <input
+              name="note"
+              type="text"
+              class="form-control form-control-sm"
+              value="{{ log.note or '' if log else '' }}"
+              placeholder="Brief note or observation…"
+              aria-label="Reflection note for {{ h.title }}"
+            />
+          </div>
+          <div class="col-12 col-md-3">
+            <div class="form-check small mt-1">
+              <input class="form-check-input" type="checkbox" name="add_to_evidence" id="ev-{{ h.id }}" />
+              <label class="form-check-label" for="ev-{{ h.id }}">Log identity evidence</label>
+            </div>
+          </div>
+        </form>
+      </div>
+    </article>
+  {% endmacro %}
+
+  <section class="forge-command-surface">
+    <!-- 1. COMMAND HEADER: WHERE AM I CURRENTLY? -->
+    <header class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+      <div>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+          <span class="forge-section-label">{{ target_date.strftime('%A, %B %d, %Y') }}</span>
+          <span class="forge-row-meta">&middot; {{ current_user.timezone }}</span>
+          {% if not is_today %}
+            <span class="badge forge-state-badge forge-state-in_progress">Viewing {{ target_date.isoformat() }}</span>
+          {% endif %}
+        </div>
+
+        <h1 class="forge-greeting-title">{{ greeting_text }}, {{ current_user.display_name }}.</h1>
+
+        {% if featured_identity %}
+          <p class="forge-identity-voice mb-0">
+            Becoming: &ldquo;{{ featured_identity.name }}&rdquo;
+            <a href="{{ url_for('identities.detail_view', identity_id=featured_identity.id) }}" class="ms-2 small text-decoration-none not-italic font-sans">
+              View evidence &rarr;
+            </a>
+          </p>
+        {% else %}
+          <p class="forge-identity-voice mb-0">
+            Define who you are practicing to become
+            <a href="{{ url_for('identities.list_view') }}" class="ms-2 small text-decoration-none">
+              Add an identity &rarr;
+            </a>
+          </p>
+        {% endif %}
+      </div>
+
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <div class="btn-group btn-group-sm" role="group" aria-label="Day navigation">
+          <a href="{{ url_for('main.index', date=prev_date.isoformat()) }}" class="btn btn-outline-secondary" title="Previous day">
+            &larr; Prev
+          </a>
+          <a href="{{ url_for('main.index') }}" class="btn btn-outline-secondary {% if is_today %}active{% endif %}">
+            Today
+          </a>
+          <a href="{{ url_for('main.index', date=next_date.isoformat()) }}" class="btn btn-outline-secondary" title="Next day">
+            Next &rarr;
+          </a>
+        </div>
+        <a href="{{ url_for('focus.index_view') }}" class="btn btn-sm btn-dark">
+          <i class="bi bi-stopwatch me-1"></i>Start Focus
+        </a>
+      </div>
+    </header>
+
+    {% if not onboarding_profile.is_completed %}
+      <div class="mt-3 px-3 py-2 rounded border d-flex flex-wrap justify-content-between align-items-center gap-2 small">
+        <span>Your guided direction setup is unfinished — calibrate your desired identities and current focus.</span>
+        <a href="{{ url_for('onboarding.index') }}" class="fw-medium text-decoration-none">
+          Resume Setup &rarr;
+        </a>
+      </div>
+    {% endif %}
+
+    <!-- QUIET PROGRESS SUMMARY STRIP -->
+    <section class="forge-summary-strip" aria-labelledby="summary-heading">
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-2">
+        <div class="d-flex flex-wrap align-items-baseline gap-4">
+          <div>
+            <div id="summary-heading" class="forge-section-label mb-1">Today's Progress Summary</div>
+            <div class="d-flex align-items-baseline gap-2">
+              <span id="summary-show-ups" class="forge-metric-numeral">{{ summary.show_ups }} / {{ summary.scheduled_total }}</span>
+              <span class="forge-row-meta">habits</span>
+              <span id="summary-pct" class="forge-row-meta fw-semibold">{{ summary.show_up_pct }}%</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="forge-section-label mb-1">Priorities</div>
+            <div class="d-flex align-items-baseline gap-2">
+              <span id="summary-tasks" class="forge-metric-numeral">{{ summary.tasks_completed }} / {{ summary.tasks_total }}</span>
+              <span class="forge-row-meta">done</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="forge-section-label mb-1">Focus Time</div>
+            <div class="d-flex align-items-baseline gap-2">
+              <span class="forge-metric-numeral">{{ focus_today.work_minutes_today }}m</span>
+              <span class="forge-row-meta">{{ focus_today.work_sessions_today }} sessions</span>
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="btn btn-sm btn-link text-decoration-none p-0 small"
+          data-expand-toggle="summary-breakdown"
+          aria-expanded="false"
+          aria-controls="summary-breakdown"
+        >
+          State breakdown <i class="bi bi-chevron-down" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div class="forge-thin-track">
+        <div
+          id="summary-progress-bar"
+          class="forge-thin-fill-ember"
+          style="width: {{ summary.show_up_pct }}%"
+          role="progressbar"
+          aria-label="Daily habit completion percentage"
+          aria-valuenow="{{ summary.show_up_pct }}"
+          aria-valuemin="0"
+          aria-valuemax="100"
+        ></div>
+      </div>
+
+      <div id="summary-breakdown" class="mt-2 small forge-row-meta" hidden>
+        Completed: <strong id="summary-completed">{{ summary.completed }}</strong> &middot;
+        2-Min: <strong id="summary-minimum">{{ summary.minimum_version }}</strong> &middot;
+        Partial: <strong id="summary-partial">{{ summary.partially_completed }}</strong> &middot;
+        In Progress: <strong id="summary-in-progress">{{ summary.in_progress }}</strong> &middot;
+        Upcoming: <strong id="summary-not-yet-due">{{ summary.not_yet_due }}</strong> &middot;
+        Missed: <strong id="summary-missed">{{ summary.missed }}</strong>
+      </div>
+    </section>
+
+    <div id="today-live-feedback" class="d-none" role="status" aria-live="polite"></div>
+
+    <!-- 2. ASYMMETRIC COMMAND GRID -->
+    <div class="forge-command-grid">
+      <!-- LEFT EXECUTION COLUMN (~64%) -->
+      <div>
+        <!-- A. TODAY'S PRIORITIES -->
+        <section aria-labelledby="priorities-heading">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 id="priorities-heading" class="forge-section-label mb-0">Today's Priorities</h2>
+            <a href="{{ url_for('tasks.list_view') }}" class="small text-decoration-none">
+              Manage all &rarr;
+            </a>
+          </div>
+
+          {% if overdue_tasks %}
+            <div class="small forge-row-meta mb-2">
+              <i class="bi bi-clock-history me-1"></i>
+              {{ overdue_tasks|length }} earlier incomplete task{% if overdue_tasks|length != 1 %}s{% endif %} —
+              <a href="{{ url_for('tasks.list_view', view='overdue') }}" class="text-decoration-none">review or reschedule</a>
+            </div>
+          {% endif %}
+
+          <form
+            id="quick-task-form"
+            class="forge-quick-add mb-3"
+            data-target-date="{{ target_date.isoformat() }}"
+          >
+            <input
+              id="quick-task-input"
+              name="title"
+              type="text"
+              class="forge-quick-input"
+              placeholder="+ Add a priority for today…"
+              minlength="2"
+              maxlength="160"
+              aria-label="Add a priority for today"
+            />
+            <select name="priority" class="forge-token-select" aria-label="Task priority">
+              <option value="high">High</option>
+              <option value="medium" selected>Medium</option>
+              <option value="low">Low</option>
+            </select>
+            {% if active_identities %}
+              <select name="identity_id" class="forge-token-select d-none d-sm-inline-block" aria-label="Related identity">
+                <option value="">No identity link</option>
+                {% for ident in active_identities %}
+                  <option value="{{ ident.id }}">{{ ident.name }}</option>
+                {% endfor %}
+              </select>
+            {% endif %}
+            <button type="submit" class="btn btn-sm btn-dark">Add</button>
+          </form>
+
+          <div id="today-task-list">
+            {% if today_tasks %}
+              {% for task in today_tasks %}
+                <div class="forge-check-row" data-task-row="{{ task.id }}">
+                  <div class="forge-check-main">
+                    <div class="forge-check-left">
+                      <button
+                        type="button"
+                        class="forge-check-circle {% if task.is_completed %}is-done{% endif %}"
+                        data-task-toggle
+                        data-task-id="{{ task.id }}"
+                        data-target-date="{{ target_date.isoformat() }}"
+                        aria-label="Toggle {{ task.title }}"
+                      >
+                        {% if task.is_completed %}
+                          <i class="bi bi-check2" aria-hidden="true"></i>
+                        {% endif %}
+                      </button>
+
+                      <div class="min-w-0 flex-grow-1">
+                        <span
+                          class="forge-row-title {% if task.is_completed %}text-decoration-line-through text-muted{% endif %}"
+                          data-task-title="{{ task.id }}"
+                          data-task-edit="{{ task.id }}"
+                          title="Double-click to edit title"
+                        >{{ task.title }}</span>
+                        <div class="forge-row-meta">
+                          <span>{{ task.priority|title }}</span>
+                          {% if task.identity %}
+                            <span>&middot; {{ task.identity.name }}</span>
+                          {% endif %}
+                          {% if task.goal %}
+                            <span>&middot; {{ task.goal.title }}</span>
+                          {% endif %}
+                        </div>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-link text-decoration-none p-1 forge-row-meta"
+                      data-task-edit-trigger="{{ task.id }}"
+                      aria-label="Edit {{ task.title }}"
+                      title="Edit title"
+                    >
+                      <i class="bi bi-pencil" aria-hidden="true"></i>
+                    </button>
+                  </div>
+                </div>
+              {% endfor %}
+            {% else %}
+              <p id="today-tasks-empty" class="small forge-row-meta mb-0 py-2">
+                No priorities queued for {{ target_date.isoformat() }}. Type above and press Enter to add one.
+              </p>
+            {% endif %}
+          </div>
+
+          {% if onboarding_profile and onboarding_profile.initial_priorities and not today_tasks %}
+            <div class="mt-3 pt-2 border-top">
+              <div class="forge-row-meta mb-1">Guided setup priorities:</div>
+              <ul class="list-unstyled mb-0 small forge-row-meta">
+                {% for prio in onboarding_profile.initial_priorities %}
+                  <li>&middot; {{ prio }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+          {% endif %}
+        </section>
+
+        <!-- B. HABIT PROGRESS -->
+        <section class="forge-divider-top" aria-labelledby="habits-heading">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 id="habits-heading" class="forge-section-label mb-0">Habit Progress</h2>
+            <div class="d-flex align-items-center gap-3 small">
+              <a href="{{ url_for('habits.create_view') }}" class="text-decoration-none">+ New habit</a>
+              <a href="{{ url_for('habits.list_view') }}" class="text-decoration-none">All habits &rarr;</a>
+            </div>
+          </div>
+
+          {% if habit_groups %}
+            {% for grp in habit_groups %}
+              <div class="mb-4">
+                <div class="forge-row-meta text-uppercase fw-semibold mb-1" style="letter-spacing: 0.06em; font-size: 0.7rem;">
+                  {{ grp.label }}
+                </div>
+                <div>
+                  {% for item in grp.habits %}
+                    {{ render_habit_row(item, is_bonus=false) }}
+                  {% endfor %}
+                </div>
+              </div>
+            {% endfor %}
+          {% else %}
+            <div class="py-3 small forge-row-meta">
+              No habits scheduled for {{ target_date.strftime('%A') }}.
+              <a href="{{ url_for('habits.create_view') }}" class="text-decoration-none ms-1">Create a habit &rarr;</a>
+            </div>
+          {% endif %}
+
+          {% if unscheduled_habits %}
+            <div class="mt-3">
+              <button
+                type="button"
+                class="btn btn-sm btn-link text-decoration-none p-0 small forge-row-meta"
+                data-expand-toggle="unscheduled-habits-panel"
+                aria-expanded="false"
+                aria-controls="unscheduled-habits-panel"
+              >
+                Unscheduled / Bonus Today ({{ unscheduled_habits|length }}) <i class="bi bi-chevron-down" aria-hidden="true"></i>
+              </button>
+              <div id="unscheduled-habits-panel" class="mt-2" hidden>
+                {% for item in unscheduled_habits %}
+                  {{ render_habit_row(item, is_bonus=true) }}
+                {% endfor %}
+              </div>
+            </div>
+          {% endif %}
+        </section>
+
+        <!-- C. FOCUS TIME -->
+        <section class="forge-divider-top" aria-labelledby="focus-heading">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 id="focus-heading" class="forge-section-label mb-0">Focus Time</h2>
+            <a href="{{ url_for('focus.index_view') }}" class="small text-decoration-none">
+              {% if focus_today.active_session %}
+                Resume active ({{ focus_today.active_session.planned_minutes }}m) &rarr;
+              {% else %}
+                Open timer &rarr;
+              {% endif %}
+            </a>
+          </div>
+
+          <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-2 small">
+            <div>
+              <strong>{{ focus_today.work_minutes_today }}m</strong> focused
+              <span class="forge-row-meta">
+                &middot; {{ focus_today.work_sessions_today }} session{% if focus_today.work_sessions_today != 1 %}s{% endif %}
+                {% if focus_today.interruptions_today %}
+                  &middot; {{ focus_today.interruptions_today }} interruptions
+                {% endif %}
+              </span>
+            </div>
+            <span class="forge-row-meta font-mono" style="font-size: 0.72rem;">00:00 &mdash; 24:00</span>
+          </div>
+
+          <div class="forge-focus-track" aria-label="24-hour focus session timeline">
+            {% for block in focus_today.blocks %}
+              <div
+                class="forge-focus-block {% if block.is_work %}is-work{% else %}is-break{% endif %}"
+                style="left: {{ block.start_pct }}%; width: {{ block.width_pct }}%;"
+                title="{{ block.start_label }} &middot; {{ block.actual_minutes if block.status != 'in_progress' else block.planned_minutes }}m{% if block.intention_note %} — {{ block.intention_note }}{% endif %}"
+              ></div>
+            {% endfor %}
+          </div>
+          {% if not focus_today.blocks %}
+            <p class="small forge-row-meta mt-2 mb-0">No focus sessions recorded on this date yet.</p>
+          {% endif %}
+        </section>
+      </div>
+
+      <!-- RIGHT DIRECTION & EVIDENCE COLUMN (~36%) -->
+      <div>
+        <!-- D. UPCOMING COMMITMENTS -->
+        <section aria-labelledby="commitments-heading">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 id="commitments-heading" class="forge-section-label mb-0">Upcoming Commitments</h2>
+            <a href="{{ url_for('commitments.list_view') }}" class="small text-decoration-none">
+              All &rarr;
+            </a>
+          </div>
+
+          {% if upcoming_commitments %}
+            <div id="upcoming-commitments-list">
+              {% for cm in upcoming_commitments %}
+                <div class="forge-check-row px-0" data-commitment-row="{{ cm.id }}">
+                  <div class="d-flex justify-content-between align-items-start gap-2">
+                    <div class="min-w-0">
+                      <div class="forge-row-title">{{ cm.title }}</div>
+                      <div class="forge-row-meta">
+                        Due {{ cm.due_date.strftime('%b %d') }}
+                        {% if cm.identity %}&middot; {{ cm.identity.name }}{% endif %}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-secondary py-0 px-2 flex-shrink-0"
+                      data-commitment-fulfill="{{ cm.id }}"
+                      data-target-date="{{ target_date.isoformat() }}"
+                    >
+                      Fulfill
+                    </button>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="small forge-row-meta mb-0">
+              No active commitments due in the next 14 days.
+              <a href="{{ url_for('commitments.create_view') }}" class="text-decoration-none">Create one</a>
+            </p>
+          {% endif %}
+        </section>
+
+        <!-- E. LONG-TERM PROGRESS -->
+        <section class="forge-divider-top" aria-labelledby="goals-heading">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 id="goals-heading" class="forge-section-label mb-0">Long-Term Progress</h2>
+            <a href="{{ url_for('goals.list_view') }}" class="small text-decoration-none">
+              Goals &rarr;
+            </a>
+          </div>
+
+          {% if goal_tracks %}
+            <div class="d-flex flex-column gap-3">
+              {% for track in goal_tracks %}
+                {% set g = track.goal %}
+                {% set prog = track.progress %}
+                <div>
+                  <div class="d-flex justify-content-between align-items-baseline gap-2">
+                    <a href="{{ url_for('goals.detail_view', goal_id=g.id) }}" class="forge-row-title text-decoration-none">
+                      {{ g.title }}
+                    </a>
+                    <span class="forge-row-meta font-mono">
+                      {% if prog.total > 0 %}{{ prog.completed }}/{{ prog.total }}{% else %}No milestones{% endif %}
+                    </span>
+                  </div>
+
+                  {% if track.milestones %}
+                    <div class="forge-milestone-track" aria-label="{{ g.title }} milestone progress">
+                      {% for ms in track.milestones %}
+                        <span
+                          class="forge-ms-node {% if ms.is_completed %}is-done{% elif ms.is_current %}is-current{% endif %}"
+                          title="{{ ms.title }}"
+                        ></span>
+                        {% if not loop.last %}
+                          <span class="forge-ms-connector {% if ms.is_completed %}is-done{% endif %}"></span>
+                        {% endif %}
+                      {% endfor %}
+                    </div>
+                    {% set next_ms = track.milestones | selectattr('is_current') | list %}
+                    {% if next_ms %}
+                      <div class="forge-row-meta">Next: {{ next_ms[0].title }}</div>
+                    {% endif %}
+                  {% endif %}
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="small forge-row-meta mb-0">
+              No active goals yet. <a href="{{ url_for('goals.create_view') }}" class="text-decoration-none">Set a goal &rarr;</a>
+            </p>
+          {% endif %}
+        </section>
+
+        <!-- F. RECENT PERSONAL ACHIEVEMENTS -->
+        <section class="forge-divider-top" aria-labelledby="achievements-heading">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 id="achievements-heading" class="forge-section-label mb-0">Recent Personal Achievements</h2>
+            <a href="{{ url_for('psychology.self_efficacy_view') }}" class="small text-decoration-none">Evidence &rarr;</a>
+          </div>
+
+          {% if recent_achievements %}
+            <div class="forge-timeline">
+              {% for win in recent_achievements %}
+                <div class="forge-timeline-item">
+                  <span class="forge-timeline-dot {% if win.kind in ('milestone', 'commitment') %}is-ember{% endif %}"></span>
+                  <div class="small fw-medium">{{ win.title }}</div>
+                  <div class="forge-row-meta">{{ win.kind_label }} &middot; {{ win.date_label }}</div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="small forge-row-meta mb-0">
+              Completed milestones, kept commitments, and recorded self-efficacy evidence appear here.
+            </p>
+          {% endif %}
+        </section>
+
+        <!-- G. RECENT ACTIVITY & DAILY REFLECTION -->
+        <section class="forge-divider-top" aria-labelledby="activity-heading">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 id="activity-heading" class="forge-section-label mb-0">Recent Activity</h2>
+            <a href="{{ url_for('analytics.overview_view') }}" class="small text-decoration-none">Analytics &rarr;</a>
+          </div>
+
+          {% if recent_activity %}
+            <div class="forge-timeline mb-4">
+              {% for ev in recent_activity %}
+                <div class="forge-timeline-item">
+                  <span class="forge-timeline-dot"></span>
+                  <div class="small">{{ ev.title }}</div>
+                  <div class="forge-row-meta">
+                    {{ ev.status|replace('_', ' ')|title }} &middot; {{ ev.local_timestamp.strftime('%b %d, %H:%M') }}
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="small forge-row-meta mb-3">Log a habit or complete a task to build today's record.</p>
+          {% endif %}
+
+          <div class="forge-divider-top pt-3 mt-3">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span class="forge-section-label">Daily Reflection</span>
+              <a href="{{ url_for('psychology.reflection_view', date_str=target_date.isoformat()) }}" class="small text-decoration-none">
+                {% if today_reflection %}Edit{% else %}Write{% endif %} &rarr;
+              </a>
+            </div>
+            {% if today_reflection %}
+              <p class="forge-identity-voice small mb-0">
+                &ldquo;{{ today_reflection.learned_today or today_reflection.challenge_faced or 'Reflection recorded for today.' }}&rdquo;
+              </p>
+            {% else %}
+              <p class="small forge-row-meta mb-0">
+                Take two quiet minutes at day's end to review what moved you toward your identity.
+              </p>
+            {% endif %}
+
+            {% if today_challenges %}
+              <div class="mt-3 pt-2 border-top small">
+                <div class="forge-row-meta mb-1">Voluntary Challenges ({{ today_challenges|length }})</div>
+                {% for ch in today_challenges %}
+                  <div>{{ ch.title }} <span class="forge-row-meta">&middot; {{ ch.status|title }}</span></div>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+        </section>
+      </div>
+    </div>
+  </section>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/today.js') }}"></script>
+{% endblock %}

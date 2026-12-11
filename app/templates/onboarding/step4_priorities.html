@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% from "partials/_form_field.html" import render_field %}
+{% block title %}Onboarding: Initial Priorities — {{ app_name }}{% endblock %}
+{% block content %}
+  <div class="row justify-content-center my-2">
+    <div class="col-lg-9">
+      {% include "onboarding/_stepper.html" %}
+
+      <div class="row g-4">
+        <div class="col-lg-7">
+          <div class="forge-card p-4">
+            <h2 class="h5 fw-bold mb-1">Define 1–3 initial priorities</h2>
+            <p class="text-muted small mb-4">
+              Keep your starting scope calm and achievable. Small promises you keep build real self-trust.
+            </p>
+
+            <form method="post" novalidate>
+              {{ form.hidden_tag() }}
+              {{ render_field(form.priority_1) }}
+              {{ render_field(form.priority_2) }}
+              {{ render_field(form.priority_3) }}
+
+              <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+                <a href="{{ url_for('onboarding.step', step=3) }}" class="btn btn-outline-secondary">
+                  &larr; Back
+                </a>
+                {{ form.submit(class="btn btn-primary") }}
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="col-lg-5">
+          <div class="forge-card p-4">
+            <h3 class="h6 fw-semibold mb-3">Your Setup Summary</h3>
+
+            <div class="mb-3">
+              <div class="small text-muted fw-medium mb-1">Desired Identities</div>
+              {% if identities %}
+                <ul class="small ps-3 mb-0">
+                  {% for identity in identities %}
+                    <li>{{ identity.name }}</li>
+                  {% endfor %}
+                </ul>
+              {% else %}
+                <div class="small text-muted">None added yet (you can add them anytime).</div>
+              {% endif %}
+            </div>
+
+            <div class="mb-3">
+              <div class="small text-muted fw-medium mb-1">Focus Areas</div>
+              {% if profile.development_areas or profile.custom_area %}
+                <div class="d-flex flex-wrap gap-1">
+                  {% for slug in profile.development_areas %}
+                    <span class="badge text-bg-light border fw-normal">{{ development_area_labels.get(slug, slug) }}</span>
+                  {% endfor %}
+                  {% if profile.custom_area %}
+                    <span class="badge text-bg-light border fw-normal">{{ profile.custom_area }}</span>
+                  {% endif %}
+                </div>
+              {% else %}
+                <div class="small text-muted">None selected yet.</div>
+              {% endif %}
+            </div>
+
+            <div>
+              <div class="small text-muted fw-medium mb-1">Challenges Noted</div>
+              {% if profile.current_challenges %}
+                <div class="d-flex flex-wrap gap-1">
+                  {% for slug in profile.current_challenges %}
+                    <span class="badge text-bg-light border fw-normal">{{ challenge_labels.get(slug, slug) }}</span>
+                  {% endfor %}
+                </div>
+              {% else %}
+                <div class="small text-muted">None selected yet.</div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+
+{% block title %}Goals & Milestones — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Goals &amp; Milestones</h1>
+    <p class="text-muted mb-0">
+      Anchor short-, medium-, and long-term outcomes to your desired identities, and track real progress strictly through concrete milestones.
+    </p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('goals.skills_list_view') }}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-award me-1"></i>Skills &amp; Assessments
+    </a>
+    <a href="{{ url_for('goals.create_view') }}" class="btn btn-primary btn-sm">
+      <i class="bi bi-plus-lg me-1"></i>New Goal
+    </a>
+  </div>
+</div>
+
+<!-- Horizon Filter Pills (Active Goal Counts) -->
+<div class="forge-card p-3 mb-4">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <ul class="nav nav-pills nav-fill flex-wrap gap-1">
+      <li class="nav-item">
+        <a
+          class="nav-link py-1 px-3 {% if not filters.horizon %}active{% endif %}"
+          href="{{ url_for('goals.list_view', status=filters.status, category=filters.category, priority=filters.priority, identity_id=filters.identity_id or '') }}"
+        >
+          All Horizons
+        </a>
+      </li>
+      <li class="nav-item">
+        <a
+          class="nav-link py-1 px-3 {% if filters.horizon == 'short_term' %}active{% endif %}"
+          href="{{ url_for('goals.list_view', horizon='short_term', status=filters.status, category=filters.category, priority=filters.priority, identity_id=filters.identity_id or '') }}"
+        >
+          Short-Term ({{ horizon_counts.get('short_term', 0) }} active)
+        </a>
+      </li>
+      <li class="nav-item">
+        <a
+          class="nav-link py-1 px-3 {% if filters.horizon == 'medium_term' %}active{% endif %}"
+          href="{{ url_for('goals.list_view', horizon='medium_term', status=filters.status, category=filters.category, priority=filters.priority, identity_id=filters.identity_id or '') }}"
+        >
+          Medium-Term ({{ horizon_counts.get('medium_term', 0) }} active)
+        </a>
+      </li>
+      <li class="nav-item">
+        <a
+          class="nav-link py-1 px-3 {% if filters.horizon == 'long_term' %}active{% endif %}"
+          href="{{ url_for('goals.list_view', horizon='long_term', status=filters.status, category=filters.category, priority=filters.priority, identity_id=filters.identity_id or '') }}"
+        >
+          Long-Term ({{ horizon_counts.get('long_term', 0) }} active)
+        </a>
+      </li>
+    </ul>
+
+    {% if filters.horizon or filters.status or filters.category or filters.priority or filters.identity_id %}
+      <a href="{{ url_for('goals.list_view') }}" class="small text-decoration-none">Clear filters</a>
+    {% endif %}
+  </div>
+
+  <!-- Detailed Filters -->
+  <form method="get" action="{{ url_for('goals.list_view') }}" class="row g-2 align-items-end">
+    <div class="col-6 col-md-2">
+      <label for="filter-horizon" class="form-label small text-muted mb-1">Horizon</label>
+      <select id="filter-horizon" name="horizon" class="form-select form-select-sm">
+        <option value="">All horizons</option>
+        {% for slug in horizon_choices %}
+          <option value="{{ slug }}" {% if filters.horizon == slug %}selected{% endif %}>{{ horizon_choices[slug] }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label for="filter-status" class="form-label small text-muted mb-1">Status</label>
+      <select id="filter-status" name="status" class="form-select form-select-sm">
+        <option value="">All statuses</option>
+        {% for slug in status_choices %}
+          <option value="{{ slug }}" {% if filters.status == slug %}selected{% endif %}>{{ status_choices[slug] }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label for="filter-priority" class="form-label small text-muted mb-1">Priority</label>
+      <select id="filter-priority" name="priority" class="form-select form-select-sm">
+        <option value="">All priorities</option>
+        {% for slug in priority_choices %}
+          <option value="{{ slug }}" {% if filters.priority == slug %}selected{% endif %}>{{ priority_choices[slug] }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-3">
+      <label for="filter-category" class="form-label small text-muted mb-1">Category</label>
+      <select id="filter-category" name="category" class="form-select form-select-sm">
+        <option value="">All categories</option>
+        {% for slug in category_choices %}
+          <option value="{{ slug }}" {% if filters.category == slug %}selected{% endif %}>{{ category_choices[slug] }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-8 col-md-2">
+      <label for="filter-identity" class="form-label small text-muted mb-1">Identity</label>
+      <select id="filter-identity" name="identity_id" class="form-select form-select-sm">
+        <option value="0">All identities</option>
+        {% for identity in identities %}
+          <option value="{{ identity.id }}" {% if filters.identity_id == identity.id %}selected{% endif %}>{{ identity.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-4 col-md-1">
+      <button type="submit" class="btn btn-outline-secondary btn-sm w-100">Filter</button>
+    </div>
+  </form>
+</div>
+
+<!-- Goals List -->
+{% if goals %}
+  <div class="row g-3">
+    {% for goal in goals %}
+      {% set stats = goal.milestone_stats %}
+      <div class="col-md-6">
+        <div class="forge-card {% if goal.identity %}forge-identity-card forge-accent-{{ color_slug_for_hex(goal.identity.color_hex) }}{% endif %} p-4 h-100 d-flex flex-column justify-content-between">
+          <div>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+              <div class="d-flex flex-wrap gap-1 align-items-center">
+                {% if goal.horizon == 'short_term' %}
+                  <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">{{ goal_horizon_short_labels.get(goal.horizon, goal.horizon) }}</span>
+                {% elif goal.horizon == 'medium_term' %}
+                  <span class="badge bg-primary-subtle text-primary border border-primary-subtle">{{ goal_horizon_short_labels.get(goal.horizon, goal.horizon) }}</span>
+                {% else %}
+                  <span class="badge bg-dark-subtle text-dark border border-dark-subtle">{{ goal_horizon_short_labels.get(goal.horizon, goal.horizon) }}</span>
+                {% endif %}
+                <span class="badge text-bg-light border fw-normal">{{ category_labels.get(goal.category, goal.category) }}</span>
+                <span class="badge text-bg-light border fw-normal">{{ goal_priority_labels.get(goal.priority, goal.priority) }} Priority</span>
+              </div>
+              <span class="badge {% if goal.status == 'completed' %}bg-success-subtle text-success border border-success-subtle{% elif goal.status == 'paused' %}bg-warning-subtle text-warning-emphasis border border-warning-subtle{% elif goal.status == 'abandoned' %}bg-secondary-subtle text-secondary border{% else %}bg-light text-dark border{% endif %}">
+                {{ goal_status_labels.get(goal.status, goal.status) }}
+              </span>
+            </div>
+
+            <h2 class="h5 fw-bold mb-1">
+              <a href="{{ url_for('goals.detail_view', goal_id=goal.id) }}" class="text-decoration-none text-dark">
+                {{ goal.title }}
+              </a>
+            </h2>
+
+            {% if goal.identity %}
+              <div class="small text-muted mb-2">
+                Identity: <a href="{{ url_for('identities.detail_view', identity_id=goal.identity.id) }}" class="text-decoration-none">{{ goal.identity.name }}</a>
+              </div>
+            {% endif %}
+
+            {% if goal.start_date or goal.target_date %}
+              <div class="small text-muted mb-2">
+                <i class="bi bi-calendar-event me-1"></i>
+                {% if goal.start_date %}Start: {{ goal.start_date.strftime('%b %d, %Y') }}{% endif %}
+                {% if goal.start_date and goal.target_date %} &middot; {% endif %}
+                {% if goal.target_date %}Target: {{ goal.target_date.strftime('%b %d, %Y') }}{% endif %}
+              </div>
+            {% endif %}
+
+            {% if goal.description %}
+              <p class="small text-secondary mb-2">
+                {{ goal.description[:150] }}{% if goal.description|length > 150 %}...{% endif %}
+              </p>
+            {% elif goal.why_it_matters %}
+              <p class="small text-secondary mb-2">
+                {{ goal.why_it_matters[:150] }}{% if goal.why_it_matters|length > 150 %}...{% endif %}
+              </p>
+            {% endif %}
+          </div>
+
+          <div class="mt-3 pt-3 border-top">
+            <!-- Milestone Progress (Strictly Derived from Defined Milestones) -->
+            {% if stats.total > 0 %}
+              <div class="d-flex justify-content-between align-items-center small mb-1">
+                <span class="fw-medium">{{ stats.completed }} of {{ stats.total }} milestones completed ({{ stats.progress_pct }}%)</span>
+              </div>
+              <div class="progress mb-2" role="progressbar" aria-label="Milestone progress" aria-valuenow="{{ stats.progress_pct }}" aria-valuemin="0" aria-valuemax="100" style="height: 0.45rem;">
+                <div class="progress-bar bg-success" style="width: {{ stats.progress_pct }}%;"></div>
+              </div>
+            {% else %}
+              <div class="small text-muted mb-2">
+                No milestones yet — <a href="{{ url_for('goals.detail_view', goal_id=goal.id) }}" class="text-decoration-none">add milestones</a> to track real progress.
+              </div>
+            {% endif %}
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small text-muted">
+              <div class="d-flex flex-wrap gap-2">
+                <span><i class="bi bi-repeat me-1"></i>{{ goal.habits|length }} habits</span>
+                <span><i class="bi bi-check2-square me-1"></i>{{ goal.tasks|length }} tasks</span>
+                <span><i class="bi bi-award me-1"></i>{{ goal.skills|length }} skills</span>
+              </div>
+              <a href="{{ url_for('goals.detail_view', goal_id=goal.id) }}" class="text-decoration-none fw-medium">
+                Open Workspace &rarr;
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="forge-card p-5 text-center text-muted">
+    <i class="bi bi-flag fs-1 d-block mb-2"></i>
+    <p class="mb-3">No goals match your current filters.</p>
+    <div class="d-flex justify-content-center gap-2">
+      <a href="{{ url_for('goals.create_view', horizon=filters.horizon or 'medium_term') }}" class="btn btn-primary btn-sm">
+        Create Your First Goal
+      </a>
+      {% if filters.horizon or filters.status or filters.category or filters.priority or filters.identity_id %}
+        <a href="{{ url_for('goals.list_view') }}" class="btn btn-outline-secondary btn-sm">
+          Show All Goals
+        </a>
+      {% endif %}
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

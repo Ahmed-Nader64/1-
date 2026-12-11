@@ -1,0 +1,184 @@
+<aside class="forge-rail" aria-label="Primary navigation">
+  <div class="forge-rail-head">
+    <a class="forge-brand" href="{{ url_for('main.index') }}">
+      <span class="forge-brand-mark" aria-hidden="true"></span>
+      <span class="forge-rail-label">FORGE</span>
+    </a>
+    <button
+      type="button"
+      class="btn btn-sm p-1 border-0 text-muted"
+      data-rail-toggle
+      aria-expanded="true"
+      aria-label="Collapse sidebar"
+      title="Collapse sidebar ([)"
+    >
+      <i class="bi bi-layout-sidebar"></i>
+    </button>
+  </div>
+
+  <nav class="forge-rail-nav">
+    <a
+      class="forge-rail-link {% if request.endpoint in ('main.index', 'main.today_view', 'main.today_for_date') %}is-active{% endif %}"
+      href="{{ url_for('main.index') }}"
+      title="Today (G then T)"
+    >
+      <i class="bi bi-sun" aria-hidden="true"></i>
+      <span class="forge-rail-label">Today</span>
+    </a>
+
+    <div class="forge-rail-group-title">Practice</div>
+    <a
+      class="forge-rail-link {% if request.blueprint == 'habits' %}is-active{% endif %}"
+      href="{{ url_for('habits.list_view') }}"
+      title="Habits (G then H)"
+    >
+      <i class="bi bi-check2-circle" aria-hidden="true"></i>
+      <span class="forge-rail-label">Habits</span>
+    </a>
+    <a
+      class="forge-rail-link {% if request.blueprint == 'tasks' %}is-active{% endif %}"
+      href="{{ url_for('tasks.list_view') }}"
+      title="Tasks (G then K)"
+    >
+      <i class="bi bi-list-task" aria-hidden="true"></i>
+      <span class="forge-rail-label">Tasks</span>
+    </a>
+    <a
+      class="forge-rail-link {% if request.blueprint == 'focus' %}is-active{% endif %}"
+      href="{{ url_for('focus.index_view') }}"
+      title="Focus (G then F)"
+    >
+      <i class="bi bi-stopwatch" aria-hidden="true"></i>
+      <span class="forge-rail-label">Focus</span>
+    </a>
+
+    <div class="forge-rail-group-title">Direction</div>
+    <a
+      class="forge-rail-link {% if request.blueprint == 'identities' %}is-active{% endif %}"
+      href="{{ url_for('identities.list_view') }}"
+      title="Identities (G then I)"
+    >
+      <i class="bi bi-person-badge" aria-hidden="true"></i>
+      <span class="forge-rail-label">Identities</span>
+    </a>
+    <a
+      class="forge-rail-link {% if request.blueprint == 'goals' %}is-active{% endif %}"
+      href="{{ url_for('goals.list_view') }}"
+      title="Goals (G then G)"
+    >
+      <i class="bi bi-flag" aria-hidden="true"></i>
+      <span class="forge-rail-label">Goals</span>
+    </a>
+    <a
+      class="forge-rail-link {% if request.endpoint in ('commitments.list_view', 'commitments.create_view', 'commitments.detail_view', 'commitments.edit_view', 'commitments.reschedule_view', 'commitments.recover_view') %}is-active{% endif %}"
+      href="{{ url_for('commitments.list_view') }}"
+      title="Commitments"
+    >
+      <i class="bi bi-shield-check" aria-hidden="true"></i>
+      <span class="forge-rail-label">Commitments</span>
+    </a>
+    <a
+      class="forge-rail-link {% if request.endpoint == 'commitments.self_trust_view' %}is-active{% endif %}"
+      href="{{ url_for('commitments.self_trust_view') }}"
+      title="Self-Trust"
+    >
+      <i class="bi bi-graph-up-arrow" aria-hidden="true"></i>
+      <span class="forge-rail-label">Self-Trust</span>
+    </a>
+    <a
+      class="forge-rail-link {% if request.blueprint == 'psychology' %}is-active{% endif %}"
+      href="{{ url_for('psychology.hub_view') }}"
+      title="Growth Hub"
+    >
+      <i class="bi bi-journal-richtext" aria-hidden="true"></i>
+      <span class="forge-rail-label">Growth Hub</span>
+    </a>
+
+    <div class="forge-rail-group-title">Insights</div>
+    <a
+      class="forge-rail-link {% if request.blueprint == 'analytics' %}is-active{% endif %}"
+      href="{{ url_for('analytics.overview_view') }}"
+      title="Analytics (G then A)"
+    >
+      <i class="bi bi-bar-chart" aria-hidden="true"></i>
+      <span class="forge-rail-label">Analytics</span>
+    </a>
+    <a
+      class="forge-rail-link {% if request.blueprint == 'reviews' and request.endpoint != 'reviews.coach_view' %}is-active{% endif %}"
+      href="{{ url_for('reviews.index_view') }}"
+      title="Weekly Reviews (G then R)"
+    >
+      <i class="bi bi-journal-check" aria-hidden="true"></i>
+      <span class="forge-rail-label">Weekly Reviews</span>
+    </a>
+    <a
+      class="forge-rail-link {% if request.endpoint == 'reviews.coach_view' %}is-active{% endif %}"
+      href="{{ url_for('reviews.coach_view') }}"
+      title="Reflective Coach"
+    >
+      <i class="bi bi-chat-left-text" aria-hidden="true"></i>
+      <span class="forge-rail-label">Reflective Coach</span>
+    </a>
+    <a
+      class="forge-rail-link {% if request.blueprint == 'knowledge' %}is-active{% endif %}"
+      href="{{ url_for('knowledge.list_view') }}"
+      title="Knowledge Library"
+    >
+      <i class="bi bi-journal-bookmark" aria-hidden="true"></i>
+      <span class="forge-rail-label">Knowledge</span>
+    </a>
+
+    {% if not current_user.onboarding_completed %}
+      <a
+        class="forge-rail-link mt-2 {% if request.blueprint == 'onboarding' %}is-active{% endif %}"
+        href="{{ url_for('onboarding.step', step=1) }}"
+      >
+        <i class="bi bi-compass" aria-hidden="true"></i>
+        <span class="forge-rail-label">Guided Setup</span>
+      </a>
+    {% endif %}
+  </nav>
+
+  <div class="forge-rail-foot">
+    <button
+      type="button"
+      class="forge-rail-link forge-rail-btn"
+      data-open-palette
+      title="Command Palette (Ctrl/Cmd + K)"
+    >
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <span class="forge-rail-label">Command</span>
+      <span class="forge-kbd-hint">⌘K</span>
+    </button>
+
+    <button
+      type="button"
+      class="forge-rail-link forge-rail-btn"
+      data-theme-toggle
+      title="Toggle light/dark theme"
+    >
+      <i class="bi bi-moon" data-theme-icon aria-hidden="true"></i>
+      <span class="forge-rail-label" data-theme-label>Dark mode</span>
+    </button>
+
+    <a
+      class="forge-rail-link {% if request.endpoint == 'auth.settings' %}is-active{% endif %}"
+      href="{{ url_for('auth.settings') }}"
+      title="Preferences"
+    >
+      <i class="bi bi-sliders" aria-hidden="true"></i>
+      <span class="forge-rail-label">Preferences</span>
+    </a>
+
+    <div class="d-flex align-items-center justify-content-between px-2 pt-1">
+      <span class="small text-muted text-truncate forge-rail-user-name">{{ current_user.display_name }}</span>
+      <form method="post" action="{{ url_for('auth.logout') }}" class="d-inline" data-no-loading="true">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2" title="Sign Out">
+          <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+          <span class="visually-hidden">Sign Out</span>
+        </button>
+      </form>
+    </div>
+  </div>
+</aside>
