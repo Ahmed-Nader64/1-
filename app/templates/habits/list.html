@@ -18,57 +18,57 @@
     </div>
   </div>
 
-  <div class="forge-card p-3 mb-4">
-    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
-      <ul class="nav nav-pills">
-        <li class="nav-item">
-          <a class="nav-link {% if view == 'active' %}active{% endif %}" href="{{ url_for('habits.list_view', view='active', habit_type=selected_type, category=selected_category, identity_id=selected_identity_id or '') }}">
-            Active ({{ counts.active }})
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link {% if view == 'paused' %}active{% endif %}" href="{{ url_for('habits.list_view', view='paused', habit_type=selected_type, category=selected_category, identity_id=selected_identity_id or '') }}">
-            Paused ({{ counts.paused }})
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link {% if view == 'graduated' %}active{% endif %}" href="{{ url_for('habits.list_view', view='graduated', habit_type=selected_type, category=selected_category, identity_id=selected_identity_id or '') }}">
-            Graduated ({{ counts.graduated }})
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link {% if view == 'archived' %}active{% endif %}" href="{{ url_for('habits.list_view', view='archived', habit_type=selected_type, category=selected_category, identity_id=selected_identity_id or '') }}">
-            Archived ({{ counts.archived }})
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link {% if view == 'all' %}active{% endif %}" href="{{ url_for('habits.list_view', view='all', habit_type=selected_type, category=selected_category, identity_id=selected_identity_id or '') }}">
-            All ({{ counts.total }})
-          </a>
-        </li>
-      </ul>
+  <div class="forge-optionbar mb-4">
+    <div class="forge-optionbar-row">
+      <nav class="forge-segmented" aria-label="Habit status">
+        <a class="forge-seg-item {% if view == 'active' %}is-active{% endif %}" href="{{ url_for('habits.list_view', view='active', habit_type=selected_type, category=selected_category, identity_id=selected_identity_id or '') }}">
+          <span>Active</span>
+          <span class="forge-seg-count">{{ counts.active }}</span>
+        </a>
+        <a class="forge-seg-item {% if view == 'paused' %}is-active{% endif %}" href="{{ url_for('habits.list_view', view='paused', habit_type=selected_type, category=selected_category, identity_id=selected_identity_id or '') }}">
+          <span>Paused</span>
+          <span class="forge-seg-count">{{ counts.paused }}</span>
+        </a>
+        <a class="forge-seg-item {% if view == 'graduated' %}is-active{% endif %}" href="{{ url_for('habits.list_view', view='graduated', habit_type=selected_type, category=selected_category, identity_id=selected_identity_id or '') }}">
+          <span>Graduated</span>
+          <span class="forge-seg-count">{{ counts.graduated }}</span>
+        </a>
+        <a class="forge-seg-item {% if view == 'archived' %}is-active{% endif %}" href="{{ url_for('habits.list_view', view='archived', habit_type=selected_type, category=selected_category, identity_id=selected_identity_id or '') }}">
+          <span>Archived</span>
+          <span class="forge-seg-count">{{ counts.archived }}</span>
+        </a>
+        <a class="forge-seg-item {% if view == 'all' %}is-active{% endif %}" href="{{ url_for('habits.list_view', view='all', habit_type=selected_type, category=selected_category, identity_id=selected_identity_id or '') }}">
+          <span>All</span>
+          <span class="forge-seg-count">{{ counts.total }}</span>
+        </a>
+      </nav>
 
-      <form method="get" action="{{ url_for('habits.list_view') }}" class="d-flex flex-wrap align-items-center gap-2">
+      <form method="get" action="{{ url_for('habits.list_view') }}" class="forge-filter-group">
         <input type="hidden" name="view" value="{{ view }}" />
-        <select name="habit_type" class="form-select form-select-sm w-auto" aria-label="Filter by habit type">
+        <select name="habit_type" class="forge-filter-select {% if selected_type %}is-filtered{% endif %}" aria-label="Filter by habit type" data-auto-submit>
           <option value="">All types</option>
           {% for slug, _ in habit_types %}
             <option value="{{ slug }}" {% if selected_type == slug %}selected{% endif %}>{{ habit_type_labels.get(slug, slug) }}</option>
           {% endfor %}
         </select>
-        <select name="identity_id" class="form-select form-select-sm w-auto" aria-label="Filter by identity">
+        <select name="identity_id" class="forge-filter-select {% if selected_identity_id %}is-filtered{% endif %}" aria-label="Filter by identity" data-auto-submit>
           <option value="">All identities</option>
           {% for identity in identities %}
             <option value="{{ identity.id }}" {% if selected_identity_id == identity.id %}selected{% endif %}>{{ identity.name }}</option>
           {% endfor %}
         </select>
-        <select name="category" class="form-select form-select-sm w-auto" aria-label="Filter by category">
+        <select name="category" class="forge-filter-select {% if selected_category %}is-filtered{% endif %}" aria-label="Filter by category" data-auto-submit>
           <option value="">All categories</option>
           {% for slug, label in categories %}
             <option value="{{ slug }}" {% if selected_category == slug %}selected{% endif %}>{{ label }}</option>
           {% endfor %}
         </select>
-        <button type="submit" class="btn btn-outline-secondary btn-sm">Filter</button>
+        {% if selected_type or selected_identity_id or selected_category %}
+          <a href="{{ url_for('habits.list_view', view=view) }}" class="forge-filter-clear">
+            <i class="bi bi-x-lg"></i>Reset
+          </a>
+        {% endif %}
+        <noscript><button type="submit" class="forge-filter-submit">Filter</button></noscript>
       </form>
     </div>
   </div>

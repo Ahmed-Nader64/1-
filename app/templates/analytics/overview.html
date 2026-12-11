@@ -22,22 +22,22 @@
     <div id="analytics-error-banner" class="alert alert-warning small d-none" role="alert"></div>
 
     <!-- Time Period & Comparison Filter Bar -->
-    <div class="forge-card p-3 mb-4">
-      <div class="d-flex flex-column flex-xl-row justify-content-between align-items-xl-center gap-3">
-        <div class="btn-group btn-group-sm" role="group" aria-label="Preset periods">
+    <div class="forge-optionbar mb-4">
+      <div class="forge-optionbar-row">
+        <nav class="forge-segmented" aria-label="Preset periods">
           {% for key, label in [('7d', '7 Days'), ('14d', '14 Days'), ('30d', '30 Days'), ('90d', '90 Days')] %}
-            <a href="{{ url_for('analytics.overview_view', range=key) }}" class="btn btn-outline-secondary {% if overview.bounds.range_key == key %}active{% endif %}">
-              {{ label }}
+            <a href="{{ url_for('analytics.overview_view', range=key) }}" class="forge-seg-item {% if overview.bounds.range_key == key %}is-active{% endif %}">
+              <span>{{ label }}</span>
             </a>
           {% endfor %}
-        </div>
+        </nav>
 
-        <form method="get" action="{{ url_for('analytics.overview_view') }}" class="d-flex flex-wrap align-items-center gap-2">
-          <label for="startDate" class="small text-muted mb-0">Custom:</label>
-          <input id="startDate" type="date" name="start" value="{{ overview.bounds.start_date }}" class="form-control form-control-sm w-auto" />
+        <form method="get" action="{{ url_for('analytics.overview_view') }}" class="forge-filter-group">
+          <label for="startDate" class="small text-muted mb-0">Custom</label>
+          <input id="startDate" type="date" name="start" value="{{ overview.bounds.start_date }}" class="forge-filter-date" />
           <span class="small text-muted">to</span>
-          <input id="endDate" type="date" name="end" value="{{ overview.bounds.end_date }}" class="form-control form-control-sm w-auto" aria-label="End date" />
-          <button type="submit" class="btn btn-outline-primary btn-sm">Apply</button>
+          <input id="endDate" type="date" name="end" value="{{ overview.bounds.end_date }}" class="forge-filter-date" aria-label="End date" />
+          <button type="submit" class="forge-filter-submit">Apply</button>
         </form>
       </div>
     </div>

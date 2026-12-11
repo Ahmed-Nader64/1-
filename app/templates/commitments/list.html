@@ -24,27 +24,31 @@
     </div>
   {% endif %}
 
-  <div class="forge-card p-3 mb-4">
-    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
-      <ul class="nav nav-pills">
+  <div class="forge-optionbar mb-4">
+    <div class="forge-optionbar-row">
+      <nav class="forge-segmented" aria-label="Commitment status">
         {% for tab, label in [('active', 'Active'), ('fulfilled', 'Fulfilled'), ('missed', 'Missed'), ('rescheduled', 'Rescheduled'), ('excused', 'Exceptions'), ('cancelled', 'Cancelled'), ('all', 'All')] %}
-          <li class="nav-item">
-            <a class="nav-link {% if view == tab %}active{% endif %}" href="{{ url_for('commitments.list_view', view=tab, identity_id=selected_identity_id or '') }}">
-              {{ label }} ({{ counts.total if tab == 'all' else counts.get(tab, 0) }})
-            </a>
-          </li>
+          <a class="forge-seg-item {% if view == tab %}is-active{% endif %}" href="{{ url_for('commitments.list_view', view=tab, identity_id=selected_identity_id or '') }}">
+            <span>{{ label }}</span>
+            <span class="forge-seg-count">{{ counts.total if tab == 'all' else counts.get(tab, 0) }}</span>
+          </a>
         {% endfor %}
-      </ul>
+      </nav>
 
-      <form method="get" action="{{ url_for('commitments.list_view') }}" class="d-flex align-items-center gap-2">
+      <form method="get" action="{{ url_for('commitments.list_view') }}" class="forge-filter-group">
         <input type="hidden" name="view" value="{{ view }}" />
-        <select name="identity_id" class="form-select form-select-sm w-auto" aria-label="Filter by identity">
+        <select name="identity_id" class="forge-filter-select {% if selected_identity_id %}is-filtered{% endif %}" aria-label="Filter by identity" data-auto-submit>
           <option value="">All identities</option>
           {% for identity in identities %}
             <option value="{{ identity.id }}" {% if selected_identity_id == identity.id %}selected{% endif %}>{{ identity.name }}</option>
           {% endfor %}
         </select>
-        <button type="submit" class="btn btn-outline-secondary btn-sm">Filter</button>
+        {% if selected_identity_id %}
+          <a href="{{ url_for('commitments.list_view', view=view) }}" class="forge-filter-clear">
+            <i class="bi bi-x-lg"></i>Reset
+          </a>
+        {% endif %}
+        <noscript><button type="submit" class="forge-filter-submit">Filter</button></noscript>
       </form>
     </div>
   </div>

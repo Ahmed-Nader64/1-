@@ -273,17 +273,17 @@
       </div>
 
       <div class="d-flex flex-wrap align-items-center gap-2">
-        <div class="btn-group btn-group-sm" role="group" aria-label="Day navigation">
-          <a href="{{ url_for('main.index', date=prev_date.isoformat()) }}" class="btn btn-outline-secondary" title="Previous day">
+        <nav class="forge-segmented forge-segmented-sm" aria-label="Day navigation">
+          <a href="{{ url_for('main.index', date=prev_date.isoformat()) }}" class="forge-seg-item" title="Previous day">
             &larr; Prev
           </a>
-          <a href="{{ url_for('main.index') }}" class="btn btn-outline-secondary {% if is_today %}active{% endif %}">
+          <a href="{{ url_for('main.index') }}" class="forge-seg-item {% if is_today %}is-active{% endif %}">
             Today
           </a>
-          <a href="{{ url_for('main.index', date=next_date.isoformat()) }}" class="btn btn-outline-secondary" title="Next day">
+          <a href="{{ url_for('main.index', date=next_date.isoformat()) }}" class="forge-seg-item" title="Next day">
             Next &rarr;
           </a>
-        </div>
+        </nav>
         <a href="{{ url_for('focus.index_view') }}" class="btn btn-sm btn-dark">
           <i class="bi bi-stopwatch me-1"></i>Start Focus
         </a>

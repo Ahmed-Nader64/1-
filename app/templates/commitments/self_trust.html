@@ -9,16 +9,16 @@
       </p>
     </div>
 
-    <div class="btn-group btn-group-sm" role="group" aria-label="Period selector">
+    <nav class="forge-segmented forge-segmented-sm" aria-label="Period selector">
       {% for p in periods %}
         <a
           href="{{ url_for('commitments.self_trust_view', period=p) }}"
-          class="btn btn-outline-secondary {% if analytics.period == p %}active{% endif %}"
+          class="forge-seg-item {% if analytics.period == p %}is-active{% endif %}"
         >
-          {{ commitment_period_labels.get(p, p) }}
+          <span>{{ commitment_period_labels.get(p, p) }}</span>
         </a>
       {% endfor %}
-    </div>
+    </nav>
   </div>
 
   <!-- Primary Behavioral Consistency Card -->

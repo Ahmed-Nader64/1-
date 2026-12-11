@@ -46,6 +46,17 @@ document.addEventListener("DOMContentLoaded", () => {
     pendingButtons.push(submitter);
   });
 
+  // 3. Auto-submit GET filter forms when selects opt in via data-auto-submit
+  document.addEventListener("change", (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLSelectElement)) return;
+    if (!target.hasAttribute("data-auto-submit")) return;
+    const form = target.closest("form");
+    if (form && (form.method || "get").toLowerCase() === "get") {
+      form.requestSubmit ? form.requestSubmit() : form.submit();
+    }
+  });
+
   // Restore button states if the user navigates back via browser bfcache
   window.addEventListener("pageshow", (event) => {
     if (!event.persisted) return;

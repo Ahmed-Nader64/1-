@@ -13,27 +13,30 @@
     </a>
   </div>
 
-  <div class="forge-card p-3 mb-4">
-    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
-      <ul class="nav nav-pills">
+  <div class="forge-optionbar mb-4">
+    <div class="forge-optionbar-row">
+      <nav class="forge-segmented" aria-label="Task view">
         {% for tab, label in [('today', 'Today'), ('overdue', 'Overdue'), ('upcoming', 'Upcoming'), ('completed', 'Completed'), ('all', 'All')] %}
-          <li class="nav-item">
-            <a class="nav-link {% if view == tab %}active{% endif %}" href="{{ url_for('tasks.list_view', view=tab, priority=selected_priority) }}">
-              {{ label }}
-            </a>
-          </li>
+          <a class="forge-seg-item {% if view == tab %}is-active{% endif %}" href="{{ url_for('tasks.list_view', view=tab, priority=selected_priority) }}">
+            <span>{{ label }}</span>
+          </a>
         {% endfor %}
-      </ul>
+      </nav>
 
-      <form method="get" action="{{ url_for('tasks.list_view') }}" class="d-flex align-items-center gap-2">
+      <form method="get" action="{{ url_for('tasks.list_view') }}" class="forge-filter-group">
         <input type="hidden" name="view" value="{{ view }}" />
-        <select name="priority" class="form-select form-select-sm w-auto" aria-label="Filter by priority">
+        <select name="priority" class="forge-filter-select {% if selected_priority %}is-filtered{% endif %}" aria-label="Filter by priority" data-auto-submit>
           <option value="">All priorities</option>
-          <option value="high" {% if selected_priority == 'high' %}selected{% endif %}>High</option>
-          <option value="medium" {% if selected_priority == 'medium' %}selected{% endif %}>Medium</option>
-          <option value="low" {% if selected_priority == 'low' %}selected{% endif %}>Low</option>
+          <option value="high" {% if selected_priority == 'high' %}selected{% endif %}>High priority</option>
+          <option value="medium" {% if selected_priority == 'medium' %}selected{% endif %}>Medium priority</option>
+          <option value="low" {% if selected_priority == 'low' %}selected{% endif %}>Low priority</option>
         </select>
-        <button type="submit" class="btn btn-outline-secondary btn-sm">Filter</button>
+        {% if selected_priority %}
+          <a href="{{ url_for('tasks.list_view', view=view) }}" class="forge-filter-clear">
+            <i class="bi bi-x-lg"></i>Reset
+          </a>
+        {% endif %}
+        <noscript><button type="submit" class="forge-filter-submit">Filter</button></noscript>
       </form>
     </div>
   </div>

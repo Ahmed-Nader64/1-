@@ -20,100 +20,77 @@
   </div>
 </div>
 
-<!-- Horizon Filter Pills (Active Goal Counts) -->
-<div class="forge-card p-3 mb-4">
-  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-    <ul class="nav nav-pills nav-fill flex-wrap gap-1">
-      <li class="nav-item">
-        <a
-          class="nav-link py-1 px-3 {% if not filters.horizon %}active{% endif %}"
-          href="{{ url_for('goals.list_view', status=filters.status, category=filters.category, priority=filters.priority, identity_id=filters.identity_id or '') }}"
-        >
-          All Horizons
-        </a>
-      </li>
-      <li class="nav-item">
-        <a
-          class="nav-link py-1 px-3 {% if filters.horizon == 'short_term' %}active{% endif %}"
-          href="{{ url_for('goals.list_view', horizon='short_term', status=filters.status, category=filters.category, priority=filters.priority, identity_id=filters.identity_id or '') }}"
-        >
-          Short-Term ({{ horizon_counts.get('short_term', 0) }} active)
-        </a>
-      </li>
-      <li class="nav-item">
-        <a
-          class="nav-link py-1 px-3 {% if filters.horizon == 'medium_term' %}active{% endif %}"
-          href="{{ url_for('goals.list_view', horizon='medium_term', status=filters.status, category=filters.category, priority=filters.priority, identity_id=filters.identity_id or '') }}"
-        >
-          Medium-Term ({{ horizon_counts.get('medium_term', 0) }} active)
-        </a>
-      </li>
-      <li class="nav-item">
-        <a
-          class="nav-link py-1 px-3 {% if filters.horizon == 'long_term' %}active{% endif %}"
-          href="{{ url_for('goals.list_view', horizon='long_term', status=filters.status, category=filters.category, priority=filters.priority, identity_id=filters.identity_id or '') }}"
-        >
-          Long-Term ({{ horizon_counts.get('long_term', 0) }} active)
-        </a>
-      </li>
-    </ul>
+<!-- Horizon & Attribute Option Bar -->
+<div class="forge-optionbar mb-4">
+  <div class="forge-optionbar-row">
+    <nav class="forge-segmented" aria-label="Goal horizon">
+      <a
+        class="forge-seg-item {% if not filters.horizon %}is-active{% endif %}"
+        href="{{ url_for('goals.list_view', status=filters.status, category=filters.category, priority=filters.priority, identity_id=filters.identity_id or '') }}"
+      >
+        <span>All Horizons</span>
+      </a>
+      <a
+        class="forge-seg-item {% if filters.horizon == 'short_term' %}is-active{% endif %}"
+        href="{{ url_for('goals.list_view', horizon='short_term', status=filters.status, category=filters.category, priority=filters.priority, identity_id=filters.identity_id or '') }}"
+      >
+        <span>Short-Term</span>
+        <span class="forge-seg-count">{{ horizon_counts.get('short_term', 0) }}</span>
+      </a>
+      <a
+        class="forge-seg-item {% if filters.horizon == 'medium_term' %}is-active{% endif %}"
+        href="{{ url_for('goals.list_view', horizon='medium_term', status=filters.status, category=filters.category, priority=filters.priority, identity_id=filters.identity_id or '') }}"
+      >
+        <span>Medium-Term</span>
+        <span class="forge-seg-count">{{ horizon_counts.get('medium_term', 0) }}</span>
+      </a>
+      <a
+        class="forge-seg-item {% if filters.horizon == 'long_term' %}is-active{% endif %}"
+        href="{{ url_for('goals.list_view', horizon='long_term', status=filters.status, category=filters.category, priority=filters.priority, identity_id=filters.identity_id or '') }}"
+      >
+        <span>Long-Term</span>
+        <span class="forge-seg-count">{{ horizon_counts.get('long_term', 0) }}</span>
+      </a>
+    </nav>
 
     {% if filters.horizon or filters.status or filters.category or filters.priority or filters.identity_id %}
-      <a href="{{ url_for('goals.list_view') }}" class="small text-decoration-none">Clear filters</a>
+      <a href="{{ url_for('goals.list_view') }}" class="forge-filter-clear">
+        <i class="bi bi-x-lg"></i>Reset
+      </a>
     {% endif %}
   </div>
 
   <!-- Detailed Filters -->
-  <form method="get" action="{{ url_for('goals.list_view') }}" class="row g-2 align-items-end">
-    <div class="col-6 col-md-2">
-      <label for="filter-horizon" class="form-label small text-muted mb-1">Horizon</label>
-      <select id="filter-horizon" name="horizon" class="form-select form-select-sm">
-        <option value="">All horizons</option>
-        {% for slug in horizon_choices %}
-          <option value="{{ slug }}" {% if filters.horizon == slug %}selected{% endif %}>{{ horizon_choices[slug] }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <div class="col-6 col-md-2">
-      <label for="filter-status" class="form-label small text-muted mb-1">Status</label>
-      <select id="filter-status" name="status" class="form-select form-select-sm">
+  <div class="forge-optionbar-divider">
+    <form method="get" action="{{ url_for('goals.list_view') }}" class="forge-filter-group">
+      <input type="hidden" name="horizon" value="{{ filters.horizon or '' }}" />
+      <select id="filter-status" name="status" class="forge-filter-select {% if filters.status %}is-filtered{% endif %}" aria-label="Filter by status" data-auto-submit>
         <option value="">All statuses</option>
         {% for slug in status_choices %}
           <option value="{{ slug }}" {% if filters.status == slug %}selected{% endif %}>{{ status_choices[slug] }}</option>
         {% endfor %}
       </select>
-    </div>
-    <div class="col-6 col-md-2">
-      <label for="filter-priority" class="form-label small text-muted mb-1">Priority</label>
-      <select id="filter-priority" name="priority" class="form-select form-select-sm">
+      <select id="filter-priority" name="priority" class="forge-filter-select {% if filters.priority %}is-filtered{% endif %}" aria-label="Filter by priority" data-auto-submit>
         <option value="">All priorities</option>
         {% for slug in priority_choices %}
           <option value="{{ slug }}" {% if filters.priority == slug %}selected{% endif %}>{{ priority_choices[slug] }}</option>
         {% endfor %}
       </select>
-    </div>
-    <div class="col-6 col-md-3">
-      <label for="filter-category" class="form-label small text-muted mb-1">Category</label>
-      <select id="filter-category" name="category" class="form-select form-select-sm">
+      <select id="filter-category" name="category" class="forge-filter-select {% if filters.category %}is-filtered{% endif %}" aria-label="Filter by category" data-auto-submit>
         <option value="">All categories</option>
         {% for slug in category_choices %}
           <option value="{{ slug }}" {% if filters.category == slug %}selected{% endif %}>{{ category_choices[slug] }}</option>
         {% endfor %}
       </select>
-    </div>
-    <div class="col-8 col-md-2">
-      <label for="filter-identity" class="form-label small text-muted mb-1">Identity</label>
-      <select id="filter-identity" name="identity_id" class="form-select form-select-sm">
+      <select id="filter-identity" name="identity_id" class="forge-filter-select {% if filters.identity_id %}is-filtered{% endif %}" aria-label="Filter by identity" data-auto-submit>
         <option value="0">All identities</option>
         {% for identity in identities %}
           <option value="{{ identity.id }}" {% if filters.identity_id == identity.id %}selected{% endif %}>{{ identity.name }}</option>
         {% endfor %}
       </select>
-    </div>
-    <div class="col-4 col-md-1">
-      <button type="submit" class="btn btn-outline-secondary btn-sm w-100">Filter</button>
-    </div>
-  </form>
+      <noscript><button type="submit" class="forge-filter-submit">Filter</button></noscript>
+    </form>
+  </div>
 </div>
 
 <!-- Goals List -->

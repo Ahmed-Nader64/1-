@@ -14,10 +14,12 @@
     <a href="{{ url_for('identities.list_view') }}" class="btn btn-outline-secondary btn-sm">Manage Identities</a>
   </div>
 
-  <div class="forge-card p-3 mb-4">
-    <form method="get" action="{{ url_for('psychology.evidence_view') }}" class="d-flex flex-wrap align-items-center gap-2">
-      <label for="identitySelect" class="small text-muted mb-0">Filter by identity:</label>
-      <select id="identitySelect" name="identity_id" class="form-select form-select-sm w-auto">
+  <div class="forge-optionbar mb-4">
+    <form method="get" action="{{ url_for('psychology.evidence_view') }}" class="forge-filter-group">
+      <label for="identitySelect" class="small text-muted mb-0 d-inline-flex align-items-center gap-1">
+        <i class="bi bi-funnel"></i>Identity
+      </label>
+      <select id="identitySelect" name="identity_id" class="forge-filter-select {% if feed.selected_identity_id %}is-filtered{% endif %}" data-auto-submit>
         <option value="">All identities ({{ feed.total_items }})</option>
         {% for identity in feed.identities %}
           <option value="{{ identity.id }}" {% if feed.selected_identity_id == identity.id %}selected{% endif %}>
@@ -25,7 +27,12 @@
           </option>
         {% endfor %}
       </select>
-      <button type="submit" class="btn btn-outline-primary btn-sm">Filter</button>
+      {% if feed.selected_identity_id %}
+        <a href="{{ url_for('psychology.evidence_view') }}" class="forge-filter-clear">
+          <i class="bi bi-x-lg"></i>Reset
+        </a>
+      {% endif %}
+      <noscript><button type="submit" class="forge-filter-submit">Filter</button></noscript>
     </form>
   </div>
 

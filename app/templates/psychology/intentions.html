@@ -38,11 +38,11 @@
       <div class="forge-card p-4">
         <div class="d-flex justify-content-between align-items-center mb-3">
           <h2 class="h5 fw-semibold mb-0">Your Plans ({{ intentions|length }})</h2>
-          <div class="btn-group btn-group-sm">
-            <a href="{{ url_for('psychology.intentions_view', status='active') }}" class="btn btn-outline-secondary {% if status_filter == 'active' %}active{% endif %}">Active</a>
-            <a href="{{ url_for('psychology.intentions_view', status='paused') }}" class="btn btn-outline-secondary {% if status_filter == 'paused' %}active{% endif %}">Paused</a>
-            <a href="{{ url_for('psychology.intentions_view', status='all') }}" class="btn btn-outline-secondary {% if status_filter == 'all' %}active{% endif %}">All</a>
-          </div>
+          <nav class="forge-segmented forge-segmented-sm" aria-label="Intention status">
+            <a href="{{ url_for('psychology.intentions_view', status='active') }}" class="forge-seg-item {% if status_filter == 'active' %}is-active{% endif %}">Active</a>
+            <a href="{{ url_for('psychology.intentions_view', status='paused') }}" class="forge-seg-item {% if status_filter == 'paused' %}is-active{% endif %}">Paused</a>
+            <a href="{{ url_for('psychology.intentions_view', status='all') }}" class="forge-seg-item {% if status_filter == 'all' %}is-active{% endif %}">All</a>
+          </nav>
         </div>
 
         {% if intentions %}
