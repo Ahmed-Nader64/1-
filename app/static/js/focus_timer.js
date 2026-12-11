@@ -21,6 +21,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const goalSelect = document.getElementById("live-goal-id");
   const identitySelect = document.getElementById("live-identity-id");
   const startBtn = document.getElementById("btn-start-focus");
+  const notificationsEnabledInput = document.getElementById("focus-notifications-enabled");
+  const soundEnabledInput = document.getElementById("focus-sound-enabled");
 
   const activeTypeBadge = document.getElementById("active-type-badge");
   const activeClock = document.getElementById("active-clock-display");
@@ -60,7 +62,102 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let activeSession = null;
   let tickHandle = null;
+  let completionAnnouncedFor = null;
+  let audioContext = null;
   const baseTitle = document.title;
+
+  function readAlertPreference(key, fallback = true) {
+    try {
+      const saved = window.localStorage.getItem(key);
+      return saved === null ? fallback : saved === "true";
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function saveAlertPreference(key, value) {
+    try {
+      window.localStorage.setItem(key, String(value));
+    } catch (_) {
+      // Timer alerts still work for the current page when storage is unavailable.
+    }
+  }
+
+  if (notificationsEnabledInput) {
+    notificationsEnabledInput.checked = readAlertPreference("forge-focus-notifications");
+    notificationsEnabledInput.addEventListener("change", () => {
+      saveAlertPreference("forge-focus-notifications", notificationsEnabledInput.checked);
+    });
+  }
+  if (soundEnabledInput) {
+    soundEnabledInput.checked = readAlertPreference("forge-focus-sound");
+    soundEnabledInput.addEventListener("change", () => {
+      saveAlertPreference("forge-focus-sound", soundEnabledInput.checked);
+    });
+  }
+
+  async function prepareTimerAlerts() {
+    let permissionRequest = null;
+    if (
+      notificationsEnabledInput &&
+      notificationsEnabledInput.checked &&
+      "Notification" in window &&
+      Notification.permission === "default"
+    ) {
+      try {
+        // Start the permission prompt synchronously within the Start button gesture.
+        permissionRequest = Notification.requestPermission();
+      } catch (_) {
+        // The in-page banner remains available if the browser declines permission.
+      }
+    }
+    if (soundEnabledInput && soundEnabledInput.checked && window.AudioContext) {
+      audioContext = audioContext || new window.AudioContext();
+      if (audioContext.state === "suspended") await audioContext.resume();
+    }
+    if (permissionRequest) {
+      try {
+        await permissionRequest;
+      } catch (_) {
+        // The in-page banner remains available if the browser declines permission.
+      }
+    }
+  }
+
+  function playCompletionSound() {
+    if (!soundEnabledInput || !soundEnabledInput.checked || !audioContext) return;
+    const now = audioContext.currentTime;
+    [0, 0.22].forEach((offset, index) => {
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      oscillator.type = "sine";
+      oscillator.frequency.value = index === 0 ? 880 : 1175;
+      gain.gain.setValueAtTime(0.0001, now + offset);
+      gain.gain.exponentialRampToValueAtTime(0.16, now + offset + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.18);
+      oscillator.connect(gain).connect(audioContext.destination);
+      oscillator.start(now + offset);
+      oscillator.stop(now + offset + 0.2);
+    });
+  }
+
+  function announceTimerCompletion(session) {
+    if (!session || completionAnnouncedFor === session.id) return;
+    completionAnnouncedFor = session.id;
+    const isBreak = session.session_type === "short_break" || session.session_type === "long_break";
+    const title = isBreak ? "Break complete" : "Focus session complete";
+    const message = isBreak ? "Your break is over. Ready when you are." : "Your planned focus time is complete.";
+    showAlert(`${title}. ${message}`, "success");
+    playCompletionSound();
+    if (
+      notificationsEnabledInput &&
+      notificationsEnabledInput.checked &&
+      "Notification" in window &&
+      Notification.permission === "granted"
+    ) {
+      new Notification(title, { body: message, tag: `forge-focus-${session.id}` });
+    }
+  }
 
   function showAlert(message, level = "warning") {
     if (!alertBox) return;
@@ -132,6 +229,7 @@ document.addEventListener("DOMContentLoaded", () => {
       activeClock.textContent = `+${formatDuration(-remainingSec)}`;
       activeSubclock.textContent = `Planned ${activeSession.planned_minutes}m reached · Total elapsed ${formatDuration(elapsedSec)}`;
       document.title = `+${formatDuration(-remainingSec)} · FORGE Focus`;
+      announceTimerCompletion(activeSession);
     }
 
     if (activeProgressBar) {
@@ -143,6 +241,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function showActiveSession(session) {
     activeSession = session;
+    completionAnnouncedFor = null;
     if (completionBanner) completionBanner.classList.add("d-none");
     setupPanel.classList.add("d-none");
     activePanel.classList.remove("d-none");
@@ -214,6 +313,7 @@ document.addEventListener("DOMContentLoaded", () => {
       clearAlert();
       startBtn.disabled = true;
       try {
+        await prepareTimerAlerts();
         const data = await window.forgeFetch("/api/v1/focus/start", {
           method: "POST",
           body: JSON.stringify({
