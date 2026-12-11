@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
   <title id="title">FORGE</title>
   <rect width="64" height="64" rx="18" fill="#17221d"/>
-  <path d="M32 9c2 10-2 16-8 22-5 5-8 11-8 17 0 10 7 18 16 18s16-8 16-18c0-11-6-20-16-39Zm0 15c5 8 8 15 8 22 0 5-3 9-8 9s-8-4-8-9c0-5 3-11 8-22Z" fill="#f0773a"/>
-  <path d="M32 31c3 5 5 9 5 14 0 3-2 6-5 6s-5-3-5-6c0-4 2-9 5-14Z" fill="#fff6ea"/>
+  <path d="M32 10c-2 11-17 19-17 35 0 11 7 19 17 19s17-8 17-19C49 29 34 21 32 10Z" fill="#f0773a"/>
+  <path d="M32 28c-1 8-8 13-8 22 0 6 3 10 8 10s8-4 8-10c0-9-7-14-8-22Z" fill="#fff6ea"/>
 </svg>
