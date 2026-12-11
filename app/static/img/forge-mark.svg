@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
   <title id="title">FORGE</title>
   <rect width="64" height="64" rx="16" fill="#17221d"/>
-  <path d="M16 14h32v9H27v8h18v9H27v10h21v9H16z" fill="#f0773a"/>
-  <path d="M27 23h21v8H27z" fill="#f7d8b7" opacity=".92"/>
-  <circle cx="45" cy="36" r="4" fill="#f7d8b7"/>
+  <path d="M17 17h28v9H28v8h15v9H28v11h17v9H17z" fill="#f0773a"/>
+  <path d="M42 11c8 9 12 15 12 22 0 7-5 13-12 13s-12-6-12-13c0-7 4-13 12-22Z" fill="#f7d8b7"/>
+  <path d="M42 22c3 4 5 7 5 10s-2 5-5 5-5-2-5-5 2-6 5-10Z" fill="#f0773a"/>
 </svg>
